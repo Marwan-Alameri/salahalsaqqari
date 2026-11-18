@@ -606,7 +606,7 @@ function ReportsTab() {
 
 function SettingsTab({ settings, refresh, platform }: { settings: AdminData["settings"]; refresh: () => void; platform: boolean }) {
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(settings.map((s) => [s.key, s.value])),
+    ({ sar_exchange_rate: '535', ...Object.fromEntries(settings.map((s) => [s.key, s.value])) }),
   );
 
   const fields = [
@@ -614,6 +614,7 @@ function SettingsTab({ settings, refresh, platform }: { settings: AdminData["set
     { key: 'haseb_point_name', label: 'اسم نقطة حاسب' },
     { key: "bank_account_number", label: "رقم الحساب البنكي (بنك الكريمي)" },
     { key: "account_holder_name", label: "اسم صاحب الحساب" },
+    { key: 'sar_exchange_rate', label: 'سعر صرف الريال السعودي مقابل اليمني' },
     { key: "merchant_phone", label: "هاتف التاجر (لإشعارات البوت فقط — لا يظهر للعملاء)" },
     { key: 'google_site_verification', label: 'رمز تحقق Google Search Console' },
     { key: 'opening_hours', label: 'مواعيد العمل المعتمدة (مثال: Sa-Th 08:00-22:00)' },
@@ -635,16 +636,18 @@ function SettingsTab({ settings, refresh, platform }: { settings: AdminData["set
         <label key={f.key} className="block space-y-1">
           <span className="text-gray-500 font-bold">{f.label}</span>
           <input
-            type="text"
+            type={f.key === 'sar_exchange_rate' ? 'number' : 'text'}
+            min={f.key === 'sar_exchange_rate' ? '0.001' : undefined}
+            step={f.key === 'sar_exchange_rate' ? 'any' : undefined}
             value={values[f.key] ?? ""}
             onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
             className="w-full p-2 border rounded-xl"
           />
         </label>
       ))}
-      <button onClick={save} className="w-full py-2 bg-[#15803D] text-white font-bold rounded-xl">
+      <Button onClick={save} className="w-full">
         حفظ الإعدادات
-      </button>
+      </Button>
     </div>
   );
 }

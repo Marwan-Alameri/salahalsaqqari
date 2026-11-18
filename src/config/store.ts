@@ -1,6 +1,6 @@
 import storeLogo from "@/assets/logo.png";
 export const STORE = {
-  name: ' صلاح السقاري',
+  name: 'بقالة صلاح السقاري',
   nameEn: 'Salah Al-Saqqari Store',
   city: 'تعز',
   currency: 'YER',

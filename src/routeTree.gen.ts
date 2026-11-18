@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as ApiPublicJobsStoreMaintenanceRouteImport } from './routes/api/public/jobs/store-maintenance'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,12 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsStoreMaintenanceRoute =
+  ApiPublicJobsStoreMaintenanceRouteImport.update({
+    id: '/api/public/jobs/store-maintenance',
+    path: '/api/public/jobs/store-maintenance',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWhatsappWebhookRoute =
   ApiPublicWhatsappWebhookRouteImport.update({
     id: '/api/public/whatsapp/webhook',
@@ -47,6 +54,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/orders': typeof OrdersRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/api/public/jobs/store-maintenance': typeof ApiPublicJobsStoreMaintenanceRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -54,6 +62,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/orders': typeof OrdersRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/api/public/jobs/store-maintenance': typeof ApiPublicJobsStoreMaintenanceRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
 export interface FileRoutesById {
@@ -62,21 +71,33 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/orders': typeof OrdersRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/api/public/jobs/store-maintenance': typeof ApiPublicJobsStoreMaintenanceRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/orders' | '/sitemap.xml' | '/api/public/whatsapp/webhook'
+    | '/'
+    | '/admin'
+    | '/orders'
+    | '/sitemap.xml'
+    | '/api/public/jobs/store-maintenance'
+    | '/api/public/whatsapp/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/admin' | '/orders' | '/sitemap.xml' | '/api/public/whatsapp/webhook'
+    | '/'
+    | '/admin'
+    | '/orders'
+    | '/sitemap.xml'
+    | '/api/public/jobs/store-maintenance'
+    | '/api/public/whatsapp/webhook'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/orders'
     | '/sitemap.xml'
+    | '/api/public/jobs/store-maintenance'
     | '/api/public/whatsapp/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -85,6 +106,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   OrdersRoute: typeof OrdersRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiPublicJobsStoreMaintenanceRoute: typeof ApiPublicJobsStoreMaintenanceRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
 }
 
@@ -118,6 +140,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/store-maintenance': {
+      id: '/api/public/jobs/store-maintenance'
+      path: '/api/public/jobs/store-maintenance'
+      fullPath: '/api/public/jobs/store-maintenance'
+      preLoaderRoute: typeof ApiPublicJobsStoreMaintenanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whatsapp/webhook': {
       id: '/api/public/whatsapp/webhook'
       path: '/api/public/whatsapp/webhook'
@@ -133,6 +162,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   OrdersRoute: OrdersRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiPublicJobsStoreMaintenanceRoute: ApiPublicJobsStoreMaintenanceRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
 }
 export const routeTree = rootRouteImport

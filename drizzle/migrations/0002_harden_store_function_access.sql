@@ -1,0 +1,5 @@
+ALTER FUNCTION public.compute_commission(integer) SET search_path = public;
+REVOKE EXECUTE ON FUNCTION public.assign_customer_display_number(), public.check_credit_order(), public.earn_receipt_commission(), public.guard_credit_credit(), public.handle_new_user(), public.record_credit_order() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.assign_customer_display_number(), public.check_credit_order(), public.earn_receipt_commission(), public.guard_credit_credit(), public.handle_new_user(), public.record_credit_order() TO service_role;
+REVOKE EXECUTE ON FUNCTION public.has_role(uuid,public.app_role),public.is_platform_admin(uuid),public.is_store_owner(uuid),public.is_store_staff(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.has_role(uuid,public.app_role),public.is_platform_admin(uuid),public.is_store_owner(uuid),public.is_store_staff(uuid) TO authenticated,service_role;

@@ -479,6 +479,7 @@ export type Database = {
           delivered_at: string | null
           failed_at: string | null
           id: string
+          next_attempt_at: string
           order_id: string | null
           parameters: Json
           provider_message_id: string | null
@@ -495,6 +496,7 @@ export type Database = {
           delivered_at?: string | null
           failed_at?: string | null
           id?: string
+          next_attempt_at?: string
           order_id?: string | null
           parameters?: Json
           provider_message_id?: string | null
@@ -511,6 +513,7 @@ export type Database = {
           delivered_at?: string | null
           failed_at?: string | null
           id?: string
+          next_attempt_at?: string
           order_id?: string | null
           parameters?: Json
           provider_message_id?: string | null

@@ -2,6 +2,7 @@
 DO $$
 DECLARE p uuid:=gen_random_uuid(); u uuid:='a0bf55e2-11e6-4bf4-9922-dad449ee92a0'; o jsonb; oid uuid; rid uuid; f public.order_financials; available numeric; blocked boolean;
 BEGIN
+  INSERT INTO public.store_settings(key,value,is_public) VALUES('haseb_point_number','537353',true),('haseb_point_name','اختبار المعاملات',true) ON CONFLICT(key) DO UPDATE SET value=excluded.value;
  BEGIN
   INSERT INTO public.products(id,name,base_price_yer,price_yer,stock_quantity) VALUES(p,'Transactional rule test',1000,1000,500);
   IF (SELECT price_yer FROM public.products WHERE id=p)<>1010 THEN RAISE EXCEPTION 'Base 1000 must sell for 1010'; END IF;
@@ -17,7 +18,7 @@ BEGIN
   IF NOT blocked THEN RAISE EXCEPTION 'Unpaid order must not be prepared'; END IF;
   INSERT INTO public.payment_receipts(order_id,reference_number,image_path,amount_yer,image_sha256,transfer_at,extracted_data) VALUES(oid,'RULE-TEST-UNIQUE',u::text||'/rule.jpg',253,repeat('f',64),now(),jsonb_build_object('status','PAID','currency','YER','amountYer',253,'recipientNumber','537353','referenceNumber','RULE-TEST-UNIQUE')) RETURNING id INTO rid;
   IF (SELECT status FROM public.orders WHERE id=oid)<>'payment_review' THEN RAISE EXCEPTION 'Receipt must enter manual review'; END IF;
-  PERFORM public.rreview_s_als_receipt(rid,true,'');
+  PERFORM public.review_s_als_receipt(rid,true,'');
   IF (SELECT status FROM public.orders WHERE id=oid)<>'processing' THEN RAISE EXCEPTION 'Reviewed order must enter processing'; END IF;
   o:=public.place_s_als_order(u,jsonb_build_array(jsonb_build_object('productId',p,'quantity',100)),'rule test','700000000','test','','','haseb'); oid:=(o->>'id')::uuid;
   SELECT * INTO f FROM public.order_financials WHERE order_id=oid;

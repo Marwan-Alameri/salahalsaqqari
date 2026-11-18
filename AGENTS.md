@@ -35,6 +35,8 @@ use the editor.
 - Roles live in public.user_roles; platform_owner is a legacy platform-admin alias, store_owner manages store finances and settings, and store_manager is operational only; server role checks and RLS enforce all privileges.
 - The merchant phone in `store_settings` (`is_public = false`) is server-only; customer-facing UI must never show store contact details — support is "منصة تكسيب" only.
 - WhatsApp sends use approved templates through the linked gateway; persist provider IDs and signed callbacks, reconcile in database transactions, and retry deferred callbacks on subsequent deliveries. Ambiguous sends require operator review, never blind retries.
+- WhatsApp amount formatting and positional parameters are shared client-safe pure functions; rate validation precedes settings writes, while orders and receipt settlement remain denominated in YER to avoid accepting unsupported foreign-currency evidence.
+- One managed signed five-minute maintenance callback reconciles deferred statuses, expires reservations, and attempts at most one safe pending send with bounded provider timeouts; unresolved sends are excluded to prevent duplicate delivery.
 - Uploaded receipts remain pending manual review until official bank evidence is connected; client fields and images must never be treated as proof of PAID settlement.
 - All-zero bank account settings are placeholders and must be rejected as payment destinations on the server.
 - Receipt insertion locks the order and atomically updates submission state in a database trigger; canonical bank references have a global unique index, including direct Data API writes.

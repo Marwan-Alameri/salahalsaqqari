@@ -15,6 +15,20 @@
       "when": 1795037573597,
       "tag": "0001_store_roles_credit_options_numbering",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795039126460,
+      "tag": "0002_harden_store_function_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795039271515,
+      "tag": "0003_fair_whatsapp_scheduled_retry",
+      "breakpoints": true
     }
   ]
 }

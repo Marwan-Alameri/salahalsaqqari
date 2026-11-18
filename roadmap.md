@@ -1,9 +1,11 @@
 # Requested work
 
-- [ ] Audit current migrated store identity, RPC access, RLS, private storage and all five test files.
-- [ ] Add merchant-editable SAR exchange rate and store-specific WhatsApp templates with correct parameters.
-- [ ] Configure five-minute signed recovery/expiry callback and verify provider template status.
-- [ ] Verify authenticated settings round-trip and live WhatsApp callback (requires an account, connected provider and publication).
+- [x] Audit current migrated store identity, RPC access, all 14 tables' RLS, both private buckets and all five test files (29/29).
+- [x] Add merchant-editable SAR exchange rate and create store-specific WhatsApp templates with correct parameters (Meta PENDING).
+- [x] Configure five-minute signed recovery/expiry callback; signed local requests and webhook deduplication verified.
+- [ ] Verify authenticated settings round-trip and customer checkout (blocked: this migrated project has no registered users).
+- [ ] Verify scheduled production execution and real WhatsApp callback/delivery (blocked: publication, Incoming messages destination confirmation, Meta template approval).
+- [ ] Restore four receipt guide images (confirmed 404; needs original file uploads).
 
 - [x] Restrict customer phone visibility to platform admins, add stable sequential customer numbers and start new invoices at HLM-1 without changing existing invoices; privacy and numbering tests passed.
 - [x] Make the collapsed warning button draggable and verify restoring the bar on desktop and mobile.

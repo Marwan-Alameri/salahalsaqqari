@@ -1,0 +1,2 @@
+ALTER TABLE public.whatsapp_logs ADD COLUMN next_attempt_at timestamptz NOT NULL DEFAULT now();
+CREATE INDEX whatsapp_logs_retry_due ON public.whatsapp_logs(next_attempt_at,created_at) WHERE status IN ('pending','blocked_template','configuration_error');

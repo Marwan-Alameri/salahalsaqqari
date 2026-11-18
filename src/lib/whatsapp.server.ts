@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { verifyWebhookRequest } from '@lovable.dev/webhooks-js';
 import { z } from 'zod';
 import type { Json } from '@/integrations/supabase/types';
+import { templateBodyParameters } from './whatsapp-rules';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/whatsapp';
 function headers() {
@@ -10,8 +11,8 @@ function headers() {
   if (!key || !lovableKey) throw new Error('WhatsApp connection is not configured');
   return { Authorization: `Bearer ${lovableKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' };
 }
-async function provider(path: string, init?: RequestInit) {
-  const response = await fetch(`${GATEWAY}${path}`, { ...init, headers: headers(), signal: AbortSignal.timeout(3000) });
+async function provider(path: string, init?: RequestInit, timeout = 3000) {
+  const response = await fetch(`${GATEWAY}${path}`, { ...init, headers: headers(), signal: AbortSignal.timeout(timeout) });
   const body = await response.text();
   if (!response.ok) {
     console.error(`WhatsApp [${response.status}]: ${body}`);
@@ -20,7 +21,7 @@ async function provider(path: string, init?: RequestInit) {
   return JSON.parse(body);
 }
 
-export async function sendWhatsAppLog(id: string) {
+export async function sendWhatsAppLog(id: string, timeout = 3000) {
   headers();
   const { data: pause, error: pauseError } = await supabaseAdmin.from('store_settings').select('value').eq('key', 'whatsapp_sending_paused').maybeSingle();
   if (pauseError) throw pauseError;
@@ -28,7 +29,7 @@ export async function sendWhatsAppLog(id: string) {
   const { data: log, error } = await supabaseAdmin.from('whatsapp_logs').select('*').eq('id', id).single();
   if (error) throw error;
   if (!['pending', 'blocked_template', 'configuration_error'].includes(log.status)) return log.status;
-  const templates = await provider('/message_templates?fields=name,status,language,components&limit=100');
+  const templates = await provider('/message_templates?fields=name,status,language,components&limit=100', undefined, timeout);
   const template = templates.data?.find((item: { name: string; status: string }) => item.name === log.template && item.status === 'APPROVED');
   if (!template) {
     const { error: saveError } = await supabaseAdmin.from('whatsapp_logs').update({ status: 'blocked_template', send_error: { reason: 'Template is not approved' } }).eq('id', id);
@@ -36,9 +37,7 @@ export async function sendWhatsAppLog(id: string) {
     return 'blocked_template';
   }
   const parameters = z.array(z.string()).parse(log.parameters);
-  const bodyComponent = template.components?.find((c: { type: string }) => c.type === 'BODY');
-  const positions = [...new Set((bodyComponent?.text?.match(/\{\{\d+\}\}/g) ?? []))];
-  if (positions.length !== parameters.length) throw new Error('WhatsApp template parameter count mismatch');
+  const components = templateBodyParameters(template.components ?? [], parameters);
   let recipient = log.recipient.replace(/\D/g, '');
   if (/^7\d{8}$/.test(recipient)) recipient = `967${recipient}`;
   if (!/^\d{8,15}$/.test(recipient)) throw new Error('Invalid recipient number');
@@ -47,7 +46,7 @@ export async function sendWhatsAppLog(id: string) {
   if (!claimed) return 'already_claimed';
   let result;
   try {
-    result = await provider('/messages', { method: 'POST', body: JSON.stringify({ messaging_product: 'whatsapp', to: recipient, type: 'template', template: { name: template.name, language: { code: template.language }, components: [{ type: 'body', parameters: parameters.map(text => ({ type: 'text', text })) }] } }) });
+    result = await provider('/messages', { method: 'POST', body: JSON.stringify({ messaging_product: 'whatsapp', to: recipient, type: 'template', template: { name: template.name, language: { code: template.language }, components } }) }, timeout);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     // A transport timeout may happen after Meta accepted the request. Never resend blindly.

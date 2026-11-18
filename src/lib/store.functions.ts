@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeBankReference } from './payment';
 import { isPlatformRole, protectOrderPhone } from './order-privacy';
+import { invoiceParameters, merchantParameters, sarRateSchema } from './whatsapp-rules';
 
 import { z } from 'zod';
 
@@ -41,26 +42,28 @@ export const createOrder = createServerFn({ method: "POST" })
     const order = z.object({ id: z.string().uuid(), invoice_number: z.string(), total_yer: z.number(), status: z.string() }).parse(result);
     const total = order.total_yer;
     // تسجيل إشعارات واتساب (تُرسل عند ربط قناة واتساب)
-    const { data: settings } = await supabaseAdmin
+    const { data: settings, error: settingsError } = await supabaseAdmin
       .from("store_settings")
       .select("key, value")
-      .in("key", ["merchant_phone"]);
+      .in("key", ["merchant_phone", "sar_exchange_rate"]);
+    if (settingsError) throw new Error('تم إنشاء الطلب، لكن تعذر تحميل إعدادات الإشعارات؛ راجع طلباتي');
+    const sarRate = settings?.find(s => s.key === 'sar_exchange_rate')?.value;
     const merchantPhone = settings?.find((s) => s.key === "merchant_phone")?.value;
     const payTitle = data.paymentMethod === 'credit' ? 'الشراء بالآجل المعتمد' : data.paymentMethod === "haseb" ? "حاسب / بنك الكريمي" : "حساب بالريال اليمني / بنك الكريمي";
     const logs = [
       {
         order_id: order.id,
-        template: "halima_order_invoice",
-        parameters: [data.customerName.trim(), order.invoice_number, String(total), payTitle],
+        template: "s_als_order_invoice",
+        parameters: invoiceParameters(data.customerName, order.invoice_number, total, data.paymentMethod, payTitle, sarRate),
         recipient: data.customerPhone.trim(),
-        body: `مرحباً ${data.customerName.trim()} 👋\nشكراً لطلبك من متجر صلاح السقاري.\n📄 رقم الفاتورة: ${order.invoice_number}\n💰 إجمالي المبلغ: ${total.toLocaleString()} ريال\n💳 طريقة السداد: ${payTitle}\nيرجى رفع سند التحويل من صفحة طلباتك فور السداد ليتم تأكيد طلبك والبدء بتجهيزه.`,
+        body: `فاتورة محلات صلاح السقاري ${order.invoice_number}: ${invoiceParameters(data.customerName, order.invoice_number, total, data.paymentMethod, payTitle, sarRate).join(' | ')}`,
       },
     ];
     if (merchantPhone) {
       logs.push({
         order_id: order.id,
-        template: "halima_merchant_order_alert",
-        parameters: [order.invoice_number, data.customerName.trim(), String(total)],
+        template: "s_als_merchant_order_alert",
+        parameters: merchantParameters(order.invoice_number, data.customerName, total, sarRate),
         recipient: merchantPhone,
         body: `🔔 تنبيه: طلب جديد في المتجر!\n📄 رقم الفاتورة: ${order.invoice_number}\n👤 اسم العميل: ${data.customerName.trim()}\n💰 المبلغ المطلوب: ${total.toLocaleString()} ريال\n📌 حالة الدفع: بانتظار السند\nيرجى مطابقة التحويل مع حسابك البنكي قبل اعتماد الطلب من لوحة التحكم.`,
       });
@@ -101,10 +104,12 @@ export const submitReceipt = createServerFn({ method: "POST" })
     if (data.amountYer !== order.total_yer) throw new Error('مبلغ السند لا يطابق إجمالي الطلب');
     const { error: insertError } = await supabaseAdmin.from('payment_receipts').insert({ order_id: order.id, reference_number: reference, amount_yer: order.total_yer, image_path: data.imagePath, image_sha256: hash, extracted_data: extracted, transfer_at: extracted.transferAt, status:'pending' });
     if (insertError) throw new Error(insertError.code === '23505' ? 'صورة السند أو رقم المرجع مستخدم مسبقاً' : insertError.message);
-    const { data: merchant } = await supabaseAdmin.from('store_settings').select('value').eq('key','merchant_phone').maybeSingle();
+    // Use the status template: the new-order template incorrectly says awaiting a receipt.
+    const { data: merchant, error: merchantError } = await supabaseAdmin.from('store_settings').select('value').eq('key','merchant_phone').maybeSingle();
+    if (merchantError) console.error('Receipt merchant notification settings unavailable', merchantError);
     if (merchant?.value) {
       const { recordNotifications } = await import('./whatsapp.server');
-      await recordNotifications([{ order_id: order.id, template:'halima_merchant_order_alert', recipient:merchant.value, parameters:[order.invoice_number, 'جاري المطابقة والقبول', String(order.total_yer)], body:`سند قيد المراجعة؛ طابق كشف الحساب قبل اعتماد الطلب ${order.invoice_number}` }]).catch(error => console.error('Receipt notification failed',error));
+      await recordNotifications([{ order_id: order.id, template: 's_als_order_status_update', recipient: merchant.value, parameters: ['إدارة المتجر', order.invoice_number, 'سند قيد المراجعة؛ طابق كشف الحساب قبل الاعتماد', 'يحدد بعد اعتماد السداد'], body: `سند قيد المراجعة ${order.invoice_number}` }]).catch(error => console.error('Receipt notification failed', error));
     }
     return { ok:true };
   });
@@ -206,7 +211,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
     const { recordNotifications } = await import('./whatsapp.server');
     await recordNotifications([{
       order_id: order.id,
-      template: "halima_order_status_update",
+      template: "s_als_order_status_update",
       parameters: [order.customer_name, order.invoice_number, statusLabels[data.status] ?? data.status, data.courierName?.trim() || 'يُحدد لاحقاً'],
       recipient: order.customer_phone,
       body: `مرحباً ${order.customer_name} 👋\nتم تحديث حالة طلبك رقم ${order.invoice_number} في متجر صلاح السقاري:\n📦 الحالة الحالية: ${statusLabels[data.status]}\n🙍🏻‍♂️ مندوب التوصيل: ${data.courierName?.trim() || "يُحدد لاحقاً"}\nشكراً لتسوقك معنا، ويسعدنا دائماً خدمتك.`,
@@ -230,7 +235,7 @@ export const reviewReceipt = createServerFn({ method: "POST" })
     const { data: order } = await supabase.from("payment_receipts").select("order_id").eq("id",data.receiptId).single();
     if (order) {
       const { data: customer } = await supabaseAdmin.from("orders").select("id,customer_name,customer_phone,invoice_number").eq("id",order.order_id).single();
-      if(customer) { const { recordNotifications } = await import("./whatsapp.server"); await recordNotifications([{order_id:customer.id,template:"halima_order_status_update",recipient:customer.customer_phone,parameters:[customer.customer_name,customer.invoice_number,data.decision==="approved"?"قيد التجهيز":"ملغي","يحدد لاحقاً"],body:data.decision==="approved"?"تم اعتماد السند وقيد التجهيز":"تم رفض السند وإلغاء الطلب"}]).catch(error=>console.error("Review notification failed",error)); }
+      if(customer) { const { recordNotifications } = await import("./whatsapp.server"); await recordNotifications([{order_id:customer.id,template:"s_als_order_status_update",recipient:customer.customer_phone,parameters:[customer.customer_name,customer.invoice_number,data.decision==="approved"?"قيد التجهيز":"ملغي","يحدد لاحقاً"],body:data.decision==="approved"?"تم اعتماد السند وقيد التجهيز":"تم رفض السند وإلغاء الطلب"}]).catch(error=>console.error("Review notification failed",error)); }
     }
     return { ok: true };
   });
@@ -280,14 +285,17 @@ export const deleteProduct = createServerFn({ method: "POST" })
 // تحديث إعدادات المتجر (مالك المنصة فقط)
 export const updateStoreSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { settings: Array<{ key: string; value: string }> }) => input)
+  .inputValidator(input => z.object({ settings: z.array(z.object({ key: z.string().min(1).max(80), value: z.string().max(500) })).max(20) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const role = await assertRole(supabase, userId, ["platform_owner", "store_owner"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     for (const s of data.settings) {
-      if (!['haseb_point_number','haseb_point_name','bank_account_number','account_holder_name','merchant_phone','google_site_verification','opening_hours'].includes(s.key)) throw new Error('إعداد غير مسموح');
+      if (!['haseb_point_number','haseb_point_name','bank_account_number','account_holder_name','merchant_phone','google_site_verification','opening_hours','sar_exchange_rate'].includes(s.key)) throw new Error('إعداد غير مسموح');
       if (role === "store_owner" && ["merchant_phone","google_site_verification"].includes(s.key)) throw new Error("Forbidden");
+      if (s.key === 'sar_exchange_rate' && !sarRateSchema.safeParse(s.value).success) throw new Error('سعر الصرف يجب أن يكون رقماً موجباً لا يتجاوز 1000000');
+    }
+    for (const s of data.settings) {
       const { error } = await supabaseAdmin
         .from("store_settings")
         .upsert({ key: s.key, value: s.value.trim(), is_public: s.key !== 'merchant_phone' });
