@@ -5,6 +5,8 @@
 {"capability":"auth identities","source":"previous Cloud auth","outcome":"migrate","status":"pending","next_action":"user exports users list; owner role re-grant"},
 {"capability":"file storage","source":"receipts, product-images buckets","outcome":"migrate","status":"buckets created; files pending","next_action":"files from old project"},
 {"capability":"receipt guide images","source":"assets of old project","outcome":"migrate","status":"pending","next_action":"user re-uploads 4 guide images"},
-{"capability":"whatsapp","source":"WhatsApp connector + webhook","outcome":"preserve","status":"code kept; connection pending","next_action":"connect WhatsApp in this project"},
+{"capability":"whatsapp","source":"WhatsApp connector + webhook","outcome":"preserve","status":"audit in progress; old template calls detected","next_action":"link connection, create requested templates, verify signed callbacks and delivery"},
+{"capability":"scheduled recovery","source":"requested five-minute reconciliation","outcome":"preserve","status":"pending","next_action":"configure authenticated recovery and reservation expiry"},
+{"capability":"SAR display","source":"requested exchange rate setting","outcome":"migrate","status":"pending","next_action":"add merchant-editable rate and rounded template amounts; YER settlement remains canonical"},
 {"capability":"receipt AI extraction","source":"Lovable AI","outcome":"preserve","status":"unverified","next_action":"test with real receipt"}
 ]

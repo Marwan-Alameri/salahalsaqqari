@@ -1,5 +1,10 @@
 # Requested work
 
+- [ ] Audit current migrated store identity, RPC access, RLS, private storage and all five test files.
+- [ ] Add merchant-editable SAR exchange rate and store-specific WhatsApp templates with correct parameters.
+- [ ] Configure five-minute signed recovery/expiry callback and verify provider template status.
+- [ ] Verify authenticated settings round-trip and live WhatsApp callback (requires an account, connected provider and publication).
+
 - [x] Restrict customer phone visibility to platform admins, add stable sequential customer numbers and start new invoices at HLM-1 without changing existing invoices; privacy and numbering tests passed.
 - [x] Make the collapsed warning button draggable and verify restoring the bar on desktop and mobile.
 
