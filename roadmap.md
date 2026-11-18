@@ -1,0 +1,33 @@
+# Requested work
+
+- [x] Restrict customer phone visibility to platform admins, add stable sequential customer numbers and start new invoices at HLM-1 without changing existing invoices; privacy and numbering tests passed.
+- [x] Make the collapsed warning button draggable and verify restoring the bar on desktop and mobile.
+
+- [x] Link order statuses, irreversible earned commission and customer-page refresh.
+- [x] Add owner-requested, platform-approved credit limits and append-only statements; rollback tests and owner proposal UI verified.
+- [x] Separate platform, store-owner and operational-manager permissions.
+- [x] Add Arabic SEO, automatic sitemap, search verification setting and request publication.
+- [ ] Send receipt image through WhatsApp (blocked on approved image template and sample media upload required by Meta; text alerts and private dashboard receipt remain available).
+- [ ] Complete search verification and structured opening hours (blocked on user verification code and actual hours).
+- [ ] Verify newly published deployment (publication requested; completion not confirmed).
+
+- [x] Add first-visit Taksib guide with four receipt instruction images and support link.
+- [x] Apply customer-funded fixed 1% pricing and isolate order financials.
+- [x] Add approved-credit checkout, transactional fractional stock reservations and 30-minute expiry.
+- [x] Add server receipt extraction, image fingerprint uniqueness, recipient/amount/time checks and manual settlement review.
+- [x] Verify supplied receipt extraction privately, checkout/rejection/cancellation in UI, and transactional review rules with rollback tests.
+- [ ] Verify a matching fresh paid receipt through customer upload and merchant approval (blocked on a real new bank transfer; historical receipt predates new orders).
+
+- [x] Grant platform-owner access to the registered account and verify the saved role.
+- [x] Link the owner's WhatsApp Business connection.
+- [x] Confirm and save payment destination details; keep the zero bank account unavailable for transfers.
+- [ ] Obtain official bank verification documentation and access (blocked on user/provider).
+- [ ] Implement atomic receipt verification using trusted bank evidence; never treat user-entered fields or screenshots as proof of settlement.
+- [x] Implement WhatsApp sending, durable signed callbacks, reconciliation and recovery; create store-specific templates.
+- [ ] Verify real WhatsApp delivery and callback destination (three text templates now APPROVED; Incoming messages destination and recipient delivery unverified).
+- [x] Verify owner dashboard, payment settings and local signed/unsigned callback persistence.
+- [ ] Verify official-bank receipt acceptance and live WhatsApp delivery (blocked on bank documentation and approved templates).
+- [x] Users & roles screen for platform admins; customer dropdown in credit accounts.
+- [x] Silent 5-second refresh for dashboard, orders, credit and store products.
+- [x] Red "pay after ordering" warning bar and "تعليمات الشراء" button.
+- [x] Product photo upload from phone, offers shown first, fixed price or weight/amount choice lists.

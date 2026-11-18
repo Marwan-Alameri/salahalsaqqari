@@ -38,23 +38,107 @@ export type Database = {
       credit_accounts: {
         Row: {
           approved_at: string
+          approved_by: string | null
+          credit_limit_yer: number
           is_active: boolean
           user_id: string
         }
         Insert: {
           approved_at?: string
+          approved_by?: string | null
+          credit_limit_yer?: number
           is_active?: boolean
           user_id: string
         }
         Update: {
           approved_at?: string
+          approved_by?: string | null
+          credit_limit_yer?: number
           is_active?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_ledger: {
+        Row: {
+          amount_yer: number
+          balance_yer: number
+          created_at: string
+          entry_type: string
+          id: number
+          note: string
+          order_id: string | null
+          recorded_by: string | null
+          reference: string
+          user_id: string
+        }
+        Insert: {
+          amount_yer: number
+          balance_yer: number
+          created_at?: string
+          entry_type: string
+          id?: never
+          note?: string
+          order_id?: string | null
+          recorded_by?: string | null
+          reference: string
+          user_id: string
+        }
+        Update: {
+          amount_yer?: number
+          balance_yer?: number
+          created_at?: string
+          entry_type?: string
+          id?: never
+          note?: string
+          order_id?: string | null
+          recorded_by?: string | null
+          reference?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_requests: {
+        Row: {
+          created_at: string
+          decided_by: string | null
+          id: string
+          proposed_limit_yer: number
+          requested_by: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_by?: string | null
+          id?: string
+          proposed_limit_yer: number
+          requested_by: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_by?: string | null
+          id?: string
+          proposed_limit_yer?: number
+          requested_by?: string
+          status?: string
           user_id?: string
         }
         Relationships: []
       }
       order_financials: {
         Row: {
+          commission_earned_at: string | null
           commission_rate: number
           commission_yer: number
           created_at: string
@@ -63,6 +147,7 @@ export type Database = {
           total_yer: number
         }
         Insert: {
+          commission_earned_at?: string | null
           commission_rate?: number
           commission_yer: number
           created_at?: string
@@ -71,6 +156,7 @@ export type Database = {
           total_yer: number
         }
         Update: {
+          commission_earned_at?: string | null
           commission_rate?: number
           commission_yer?: number
           created_at?: string
@@ -272,6 +358,7 @@ export type Database = {
           is_offer: boolean
           low_stock_threshold: number
           name: string
+          price_options: Json
           price_yer: number
           sales_count: number
           sales_quantity: number
@@ -289,6 +376,7 @@ export type Database = {
           is_offer?: boolean
           low_stock_threshold?: number
           name: string
+          price_options?: Json
           price_yer: number
           sales_count?: number
           sales_quantity?: number
@@ -306,6 +394,7 @@ export type Database = {
           is_offer?: boolean
           low_stock_threshold?: number
           name?: string
+          price_options?: Json
           price_yer?: number
           sales_count?: number
           sales_quantity?: number
@@ -326,18 +415,21 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          customer_number: number | null
           full_name: string | null
           id: string
           phone: string | null
         }
         Insert: {
           created_at?: string
+          customer_number?: number | null
           full_name?: string | null
           id: string
           phone?: string | null
         }
         Update: {
           created_at?: string
+          customer_number?: number | null
           full_name?: string | null
           id?: string
           phone?: string | null
@@ -494,13 +586,50 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_platform_admin: { Args: { _user: string }; Returns: boolean }
+      is_store_owner: { Args: { _user: string }; Returns: boolean }
+      is_store_staff: { Args: { _user: string }; Returns: boolean }
+      manage_credit: {
+        Args: {
+          _action: string
+          _actor: string
+          _amount: number
+          _reference?: string
+          _request?: string
+          _user: string
+        }
+        Returns: undefined
+      }
       next_invoice_number: { Args: never; Returns: string }
+      place_s_als_order: {
+        Args: {
+          _customer_name: string
+          _customer_phone: string
+          _items: Json
+          _neighborhood: string
+          _notes: string
+          _payment_method: string
+          _street: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       process_whatsapp_events: {
         Args: { _message_id?: string }
         Returns: number
       }
+      reset_store_handover_data: { Args: never; Returns: number }
       review_s_als_receipt: {
         Args: { _approved: boolean; _reason: string; _receipt_id: string }
+        Returns: undefined
+      }
+      transition_s_als_order: {
+        Args: {
+          _courier_name: string
+          _courier_phone: string
+          _id: string
+          _status: string
+        }
         Returns: undefined
       }
     }

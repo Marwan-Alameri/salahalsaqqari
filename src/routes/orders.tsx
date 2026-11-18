@@ -1,0 +1,278 @@
+import { STORE } from "@/config/store";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Upload, CheckCircle, Clock, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { getMyOrders, submitReceipt } from "@/lib/store.functions";
+import { ReceiptGuide } from "@/components/ReceiptGuide";
+import { AuthModal } from "@/components/AuthModal";
+import type { Session } from "@supabase/supabase-js";
+import { CreditPanel } from '@/components/CreditPanel';
+
+export const Route = createFileRoute("/orders")({
+  staticData: { sitemap: false },
+  head: () => ({
+    meta: [
+      { name: 'robots', content: 'noindex, nofollow' },
+      { title: `طلباتي | ${STORE.name}` },
+      { name: "description", content: "تابع طلباتك وارفع سندات الدفع في متجر صلاح السقاري." },
+      { property: "og:title", content: `طلباتي | ${STORE.name}` },
+      { property: "og:description", content: "تابع طلباتك وارفع سندات الدفع." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: OrdersPage,
+});
+
+const STATUS_LABELS: Record<string, { label: string; color: string }> = {
+  awaiting_payment: { label:"بانتظار السداد — مهلة 30 دقيقة", color:"bg-amber-100 text-amber-800" },
+  payment_review: { label:"جاري المطابقة والقبول", color:"bg-blue-100 text-blue-800" },
+  processing: { label:"قيد التجهيز", color:"bg-emerald-100 text-emerald-800" },
+  pending_payment: { label: "بانتظار السداد ورفع السند", color: "bg-amber-100 text-amber-800" },
+  receipt_submitted: { label: "السند قيد المراجعة", color: "bg-blue-100 text-blue-800" },
+  confirmed: { label: "تم تأكيد الطلب", color: "bg-emerald-100 text-emerald-800" },
+  preparing: { label: "قيد التجهيز", color: "bg-emerald-100 text-emerald-800" },
+  out_for_delivery: { label: "في الطريق إليك 🛵", color: "bg-emerald-100 text-emerald-800" },
+  delivered: { label: "تم التسليم ✅", color: "bg-gray-100 text-gray-600" },
+  cancelled: { label: "ملغي", color: "bg-red-100 text-red-700" },
+};
+
+type OrderRow = {
+  id: string;
+  invoice_number: string;
+  status: string;
+  total_yer: number;
+  payment_method: string;
+  courier_name: string | null;
+  created_at: string;
+  expires_at: string | null;
+  payment_destination: string | null;
+  payment_recipient_name: string | null;
+  order_items: Array<{ id: string; name: string; unit_type: string; quantity: number; line_total_yer: number }>;
+  payment_receipts: Array<{ id: string; reference_number: string; status: string; rejection_reason: string | null }>;
+};
+
+function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void }) {
+  const [reference, setReference] = useState("");
+  const [amount, setAmount] = useState(String(order.total_yer));
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      let imagePath: string | undefined;
+      if (!file) throw new Error('أرفق صورة سند السداد');
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024) throw new Error('أرفق صورة JPG أو PNG أو WebP لا تتجاوز 5 ميجابايت');
+      if (file) {
+        const { data: userData } = await supabase.auth.getUser();
+        const ext = file.name.split(".").pop() || "jpg";
+        if (!userData.user) throw new Error('سجل الدخول أولاً');
+        imagePath = `${userData.user.id}/${order.id}-${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("receipts").upload(imagePath, file);
+        if (upErr) throw upErr;
+      }
+      await submitReceipt({
+        data: { orderId: order.id, referenceNumber: reference, amountYer: Number(amount), imagePath: imagePath || "" },
+      });
+      toast.success("تم رفع السند بنجاح، سيُراجع ويُعتمد طلبك قريباً");
+      onDone();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذر رفع السند");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2 text-xs">
+      <h4 className="font-bold text-amber-900">رفع السند النهائي PAID:</h4>
+      <p className="text-destructive">شاشة تأكيد السداد المسبقة مرفوضة؛ السند يخضع للفحص ثم لمطابقة كشف الحساب لدى التاجر.</p>
+      <p>وجهة السداد: <strong dir="ltr">{order.payment_destination}</strong> — {order.payment_recipient_name}</p>
+      {order.expires_at && <p>آخر موعد للسداد: {new Date(order.expires_at).toLocaleString('ar-YE')}</p>}
+      <ReceiptGuide />
+      <input
+        type="text"
+        required
+        placeholder="رقم المرجع البنكي / رقم العملية *"
+        value={reference}
+        onChange={(e) => setReference(e.target.value)}
+        className="w-full p-2 rounded-lg border bg-white"
+        dir="ltr"
+      />
+      <input
+        type="number"
+        required
+        placeholder="مبلغ التحويل بالريال اليمني *"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        className="w-full p-2 rounded-lg border bg-white"
+        dir="ltr"
+      />
+      <label className="flex items-center gap-2 bg-white border rounded-lg p-2 cursor-pointer text-gray-600">
+        <Upload className="w-4 h-4 text-[#15803D]" />
+        <span>{file ? file.name : "إرفاق صورة السند *"}</span>
+        <input type="file" required accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      </label>
+      <button
+        type="submit"
+        disabled={busy}
+        className="w-full py-2 bg-[#15803D] text-white font-bold rounded-lg disabled:opacity-50"
+      >
+        {busy ? "جارٍ الرفع..." : "إرسال السند للمراجعة"}
+      </button>
+    </form>
+  );
+}
+
+function OrdersPage() {
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
+      setSession(s);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const { data: orders = [], isLoading } = useQuery({
+    queryKey: ["my-orders"],
+    queryFn: () => getMyOrders(),
+    enabled: !!session,
+    refetchInterval: 5000,
+    refetchIntervalInBackground: true,
+  });
+
+  if (session === undefined) return null;
+
+  if (!session) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4" dir="rtl">
+        <div className="bg-white rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
+          <p className="font-bold text-gray-700 text-sm">سجّل الدخول لعرض طلباتك</p>
+          <button
+            onClick={() => setAuthOpen(true)}
+            className="w-full py-2.5 bg-[#15803D] text-white font-bold rounded-xl text-xs"
+          >
+            تسجيل الدخول
+          </button>
+          <Link to="/" className="block text-[#15803D] text-xs font-bold">
+            العودة للمتجر
+          </Link>
+        </div>
+        {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-10" dir="rtl">
+      <header className="bg-white border-b border-[#15803D]/10 sticky top-0 z-40">
+        <div className="max-w-md mx-auto md:max-w-4xl px-4 py-3 flex items-center justify-between">
+          <h1 className="font-black text-[#15803D]">طلباتي</h1>
+          <Link to="/" className="text-xs font-bold text-[#15803D] flex items-center gap-1">
+            <ArrowRight className="w-4 h-4" />
+            العودة للمتجر
+          </Link>
+        </div>
+      </header>
+
+      <main className="max-w-md mx-auto md:max-w-4xl px-3 pt-4 space-y-4">
+        <CreditPanel />
+        {isLoading && <p className="text-center text-gray-400 text-xs py-10">جارٍ التحميل...</p>}
+        {!isLoading && orders.length === 0 && (
+          <div className="text-center py-16 text-gray-400 text-sm">
+            لا توجد طلبات بعد.
+            <Link to="/" className="block text-[#15803D] font-bold mt-2">
+              ابدأ التسوق الآن
+            </Link>
+          </div>
+        )}
+
+        {(orders as OrderRow[]).map((order) => {
+          const status = STATUS_LABELS[order.status] ?? { label: order.status, color: "bg-gray-100 text-gray-600" };
+          const receipt = order.payment_receipts?.[0];
+          return (
+            <div key={order.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-gray-800">{order.invoice_number}</span>
+                <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${status.color}`}>{status.label}</span>
+              </div>
+              <div className="text-[10px] text-gray-400">
+                {new Date(order.created_at).toLocaleString("ar-YE")}
+              </div>
+
+              <div className="space-y-1 border-t pt-2">
+                {order.order_items.map((item) => (
+                  <div key={item.id} className="flex justify-between text-gray-600">
+                    <span>
+                      {item.name} × {item.quantity}
+                    </span>
+                    <span className="font-bold">{item.line_total_yer.toLocaleString()} ريال</span>
+                  </div>
+                ))}
+                <div className="flex justify-between text-gray-500 pt-1">
+                  <span>التوصيل</span>
+                  <span className="text-[#15803D] font-bold">مجاناً 🚚</span>
+                </div>
+                <div className="flex justify-between font-black text-sm pt-1 border-t">
+                  <span>الإجمالي</span>
+                  <span className="text-[#15803D]">{order.total_yer.toLocaleString()} ريال</span>
+                </div>
+              </div>
+
+              {order.courier_name && (
+                <p className="text-gray-500">🙍🏻‍♂️ مندوب التوصيل: {order.courier_name}</p>
+              )}
+
+              {["pending_payment","awaiting_payment"].includes(order.status) && (
+                <ReceiptForm
+                  order={order}
+                  onDone={() => queryClient.invalidateQueries({ queryKey: ["my-orders"] })}
+                />
+              )}
+
+              {receipt && (
+                <div
+                  className={`rounded-xl p-2.5 flex items-center gap-2 ${
+                    receipt.status === "approved"
+                      ? "bg-emerald-50 text-emerald-800"
+                      : receipt.status === "rejected"
+                        ? "bg-red-50 text-red-700"
+                        : "bg-blue-50 text-blue-800"
+                  }`}
+                >
+                  {receipt.status === "approved" ? (
+                    <CheckCircle className="w-4 h-4" />
+                  ) : receipt.status === "rejected" ? (
+                    <XCircle className="w-4 h-4" />
+                  ) : (
+                    <Clock className="w-4 h-4" />
+                  )}
+                  <span className="font-bold">
+                    السند {receipt.reference_number}:{" "}
+                    {receipt.status === "approved"
+                      ? "معتمد ✅"
+                      : receipt.status === "rejected"
+                        ? `مرفوض — ${receipt.rejection_reason ?? "غير مطابق"}. أعد رفع سند صحيح.`
+                        : "قيد المراجعة"}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        <p className="text-center text-[10px] text-gray-400 pt-4">بدعم وتشغيل منصة تكسيب للحلول الرقمية</p>
+      </main>
+    </div>
+  );
+}

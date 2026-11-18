@@ -1,0 +1,10 @@
+[
+{"capability":"code","source":"TanStack store app (archive)","outcome":"migrate","status":"done","next_action":"none"},
+{"capability":"schema","source":"16 drizzle migrations","outcome":"migrate","status":"verified","next_action":"none"},
+{"capability":"records","source":"previous Cloud database","outcome":"migrate","status":"pending","next_action":"user exports tables as CSV"},
+{"capability":"auth identities","source":"previous Cloud auth","outcome":"migrate","status":"pending","next_action":"user exports users list; owner role re-grant"},
+{"capability":"file storage","source":"receipts, product-images buckets","outcome":"migrate","status":"buckets created; files pending","next_action":"files from old project"},
+{"capability":"receipt guide images","source":"assets of old project","outcome":"migrate","status":"pending","next_action":"user re-uploads 4 guide images"},
+{"capability":"whatsapp","source":"WhatsApp connector + webhook","outcome":"preserve","status":"code kept; connection pending","next_action":"connect WhatsApp in this project"},
+{"capability":"receipt AI extraction","source":"Lovable AI","outcome":"preserve","status":"unverified","next_action":"test with real receipt"}
+]
