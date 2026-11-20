@@ -33,7 +33,7 @@ export function StoreSettingsPanel({ rows, onSaved }: { rows: Array<{ key: strin
     } catch (error) { toast.error(error instanceof Error ? error.message : 'تعذر حفظ الإعدادات'); }
     finally { setBusy(false); }
   };
-  return <div className="space-y-6 text-sm">
+  return <div className="takseeb-theme space-y-6 text-sm" dir="rtl">
     {sections.map(section => <section key={section.title} className="border-b border-border pb-6">
       <h2 className="font-bold text-lg mb-4">{section.title}</h2>
       <div className="grid sm:grid-cols-2 gap-4">
@@ -42,7 +42,7 @@ export function StoreSettingsPanel({ rows, onSaved }: { rows: Array<{ key: strin
           {key.endsWith('_enabled') || key.startsWith('show_') ? <input type="checkbox" checked={values[key]==='true'} onChange={e=>change(key,String(e.target.checked))} className="size-5 accent-brand-primary" />
             : key==='primary_currency' || key==='font_family' ? <select className="h-10 rounded-md border border-input bg-background px-3" value={values[key]} onChange={e=>change(key,e.target.value)}>{(key==='font_family'?['Arial','Tahoma','Georgia','system-ui']:['YER','SAR']).map(option=><option key={option}>{option}</option>)}</select>
             : key==='branches' || key==='merchant_alert_phones' || key==='store_description' ? <textarea className="border border-input bg-background rounded-md p-3" rows={3} value={values[key]} onChange={e=>change(key,e.target.value)} />
-            : <Input type={key.endsWith('_color')?'color':['exchange_rate','reservation_minutes'].includes(key)?'number':'text'} value={values[key]} onChange={e=>change(key,e.target.value)} />}
+            : <Input dir={key==='invoice_prefix' || key.includes('phone') || key.includes('account') && key!=='account_holder_name' || key.includes('url') ? 'ltr' : undefined} type={key.endsWith('_color')?'color':['exchange_rate','reservation_minutes'].includes(key)?'number':'text'} value={values[key]} onChange={e=>change(key,e.target.value)} />}
         </label>)}
       </div>
       {section.title==='الهوية والصور الإرشادية' && <div className="grid sm:grid-cols-2 gap-4 mt-4">{guides.map((url,i)=><label key={i} className="grid gap-2"><span>صورة السداد {i+1}</span><Input value={url} onChange={e=>change('guide_images',JSON.stringify(guides.map((v,index)=>index===i?e.target.value:v)))} /></label>)}</div>}

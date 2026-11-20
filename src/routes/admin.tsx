@@ -86,18 +86,18 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
     }
   };
 
-  if (orders.length === 0) return <p className="text-center text-gray-400 text-xs py-10">لا توجد طلبات بعد</p>;
+  if (orders.length === 0) return <p className="text-center text-muted-foreground text-xs py-10">لا توجد طلبات بعد</p>;
 
   return (
     <div className="space-y-3">
       {orders.map((order) => {
         const receipt = order.payment_receipts?.[0];
         return (
-          <div key={order.id} className="bg-white rounded-2xl border border-gray-200 p-4 space-y-2 text-xs">
+          <div key={order.id} className="bg-card rounded-2xl border border-border p-4 space-y-2 text-xs">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <span className="font-black text-gray-800">{order.invoice_number}</span>
-                <span className="text-gray-400 mr-2 text-[10px]">
+                <span className="font-black text-foreground">{order.invoice_number}</span>
+                <span className="text-muted-foreground mr-2 text-[10px]">
                   {new Date(order.created_at).toLocaleString("ar-YE")}
                 </span>
               </div>
@@ -106,7 +106,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
               </span>
             </div>
 
-            <div className="text-gray-600 space-y-0.5">
+            <div className="text-muted-foreground space-y-0.5">
               <p>
                 👤 {order.customer_name}{['platform_admin', 'platform_owner'].includes(role) && order.customer_phone && <> — <span dir="ltr">{order.customer_phone}</span></>}
               </p>
@@ -121,7 +121,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
 
             <div className="border-t pt-2 space-y-0.5">
               {order.order_items.map((item) => (
-                <div key={item.id} className="flex justify-between text-gray-600">
+                <div key={item.id} className="flex justify-between text-muted-foreground">
                   <span>
                     {item.name} × {item.quantity}
                   </span>
@@ -133,7 +133,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
                 <span className="text-brand-primary">{order.total_yer.toLocaleString()} ريال</span>
               </div>
               {order.order_financials && (
-                <div className="flex justify-between text-[10px] text-gray-400">
+                <div className="flex justify-between text-[10px] text-muted-foreground">
                   <span>عمولة المنصة ({(Number(order.order_financials?.commission_rate ?? 0) * 100).toFixed(1)}%)</span>
                   <span>{(order.order_financials?.commission_yer ?? 0).toLocaleString()} ريال</span>
                 </div>
@@ -141,8 +141,8 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
             </div>
 
             {receipt && role !== 'store_manager' && (
-              <div className="bg-blue-50 border border-blue-100 rounded-xl p-2.5 space-y-1.5">
-                <p className="font-bold text-blue-900">
+              <div className="bg-brand-accent/15 border border-border rounded-xl p-2.5 space-y-1.5">
+                <p className="font-bold text-brand-dark">
                   سند الدفع: مرجع <span dir="ltr">{receipt.reference_number}</span> — مبلغ{" "}
                   {receipt.amount_yer.toLocaleString()} ريال —{" "}
                   {receipt.status === "pending" ? "قيد المراجعة" : receipt.status === "approved" ? "معتمد ✅" : "مرفوض ❌"}
@@ -150,18 +150,18 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
                 {receipt.image_path && <ReceiptImage path={receipt.image_path} />}
                 {receipt.status === "pending" && (
                   <div className="flex gap-2">
-                    <button
+                    <Button variant="unstyled"
                       onClick={() => review(receipt.id, "approved")}
-                      className="flex-1 py-1.5 bg-brand-primary text-white font-bold rounded-lg"
+                      className="flex-1 py-1.5 bg-brand-primary text-primary-foreground font-bold rounded-lg"
                     >
                       اعتماد السند
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="unstyled"
                       onClick={() => review(receipt.id, "rejected")}
-                      className="flex-1 py-1.5 bg-red-500 text-white font-bold rounded-lg"
+                      className="flex-1 py-1.5 bg-destructive/100 text-primary-foreground font-bold rounded-lg"
                     >
                       رفض
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -303,22 +303,22 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <button onClick={() => setShowTop(!showTop)} className="bg-emerald-50 p-3 rounded-2xl border border-emerald-100 text-right">
-          <span className="text-xs text-emerald-800 font-bold flex items-center justify-between">
+        <Button variant="unstyled" onClick={() => setShowTop(!showTop)} className="bg-brand-accent/15 p-3 rounded-2xl border border-border text-right">
+          <span className="text-xs text-brand-dark font-bold flex items-center justify-between">
             الأصناف الأكثر طلباً {showTop ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </span>
           <span className="text-lg font-black text-brand-primary">{topSellers.length} منتجات</span>
-        </button>
-        <button onClick={() => setShowStale(!showStale)} className="bg-amber-50 p-3 rounded-2xl border border-amber-100 text-right">
-          <span className="text-xs text-amber-800 font-bold flex items-center justify-between">
+        </Button>
+        <Button variant="unstyled" onClick={() => setShowStale(!showStale)} className="bg-brand-accent/15 p-3 rounded-2xl border border-border text-right">
+          <span className="text-xs text-brand-dark font-bold flex items-center justify-between">
             راكدة / مخزون منخفض {showStale ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </span>
-          <span className="text-lg font-black text-amber-700">{stale.length} أصناف</span>
-        </button>
+          <span className="text-lg font-black text-brand-dark">{stale.length} أصناف</span>
+        </Button>
       </div>
 
       {showTop && (
-        <div className="bg-white rounded-2xl border p-3 text-xs space-y-1">
+        <div className="bg-card rounded-2xl border p-3 text-xs space-y-1">
           {topSellers.map((p) => (
             <div key={p.id} className="flex justify-between">
               <span>{p.name}</span>
@@ -328,21 +328,21 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
         </div>
       )}
       {showStale && (
-        <div className="bg-white rounded-2xl border p-3 text-xs space-y-1">
+        <div className="bg-card rounded-2xl border p-3 text-xs space-y-1">
           {stale.map((p) => (
             <div key={p.id} className="flex justify-between">
               <span>{p.name}</span>
-              <span className="font-bold text-amber-700">
+              <span className="font-bold text-brand-dark">
                 مخزون {p.stock_quantity} / مبيعات {p.sales_quantity}
               </span>
             </div>
           ))}
-          {stale.length === 0 && <p className="text-gray-400">لا توجد أصناف راكدة 🎉</p>}
+          {stale.length === 0 && <p className="text-muted-foreground">لا توجد أصناف راكدة 🎉</p>}
         </div>
       )}
 
-      <div className="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
-        <h4 className="font-bold text-xs text-gray-800 border-b pb-2">
+      <div className="bg-card p-4 rounded-2xl border border-border space-y-3">
+        <h4 className="font-bold text-xs text-foreground border-b pb-2">
           {form.id ? "تعديل صنف" : "إضافة صنف جديد"}
         </h4>
         <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -357,7 +357,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
           <select
             value={form.categoryId}
             onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-            className="p-2 border rounded-xl bg-white"
+            className="p-2 border rounded-xl bg-card"
           >
             <option value="">بدون قسم</option>
             {categories.map((c) => (
@@ -398,11 +398,11 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
           />
           <div className="flex items-center gap-2 md:col-span-2">
             {form.imageUrl && <img src={form.imageUrl} alt="صورة المنتج" className="w-14 h-14 rounded-xl object-cover border" />}
-            <label className="px-3 py-2 bg-[#F97316] text-white font-bold rounded-xl cursor-pointer">
+            <label className="px-3 py-2 bg-brand-accent text-brand-dark font-bold rounded-xl cursor-pointer">
               {uploading ? "جارٍ الرفع..." : "📷 رفع صورة من الجوال"}
               <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => uploadImage(e.target.files?.[0])} />
             </label>
-            {form.imageUrl && <button type="button" className="text-red-600 font-bold" onClick={() => setForm({ ...form, imageUrl: "" })}>إزالة</button>}
+            {form.imageUrl && <Button variant="unstyled" type="button" className="text-destructive font-bold" onClick={() => setForm({ ...form, imageUrl: "" })}>إزالة</Button>}
           </div>
           <div className="md:col-span-2 border rounded-xl p-3 space-y-2">
             <p className="font-bold">طريقة عرض السعر للعميل</p>
@@ -412,15 +412,15 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
             </div>
             {form.priceMode === "options" && (
               <div className="space-y-2">
-                <p className="text-[10px] text-gray-500">مثال: كيلو ← 800، نص كيلو ← 400، أو فئات بالمبلغ: 200 ← 200، 300 ← 300. يُخصم المخزون تلقائياً بنسبة سعر الخيار إلى السعر الأساسي للوحدة أعلاه.</p>
+                <p className="text-[10px] text-muted-foreground">مثال: كيلو ← 800، نص كيلو ← 400، أو فئات بالمبلغ: 200 ← 200، 300 ← 300. يُخصم المخزون تلقائياً بنسبة سعر الخيار إلى السعر الأساسي للوحدة أعلاه.</p>
                 {form.options.map((o, i) => (
                   <div key={i} className="flex gap-2">
                     <input placeholder="الوزن أو الفئة (كيلو، نص كيلو، 200...)" value={o.label} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className="p-2 border rounded-xl flex-1" />
                     <input type="number" min="1" placeholder="السعر" value={o.priceYer} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? { ...x, priceYer: e.target.value } : x)) })} className="p-2 border rounded-xl w-24" />
-                    <button type="button" className="text-red-600 font-bold px-2" onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i) })}>✕</button>
+                    <Button variant="unstyled" type="button" className="text-destructive font-bold px-2" onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i) })}>✕</Button>
                   </div>
                 ))}
-                <button type="button" className="px-3 py-1.5 bg-brand-primary/10 text-brand-primary font-bold rounded-lg" onClick={() => setForm({ ...form, options: [...form.options, { label: "", priceYer: "" }] })}>+ إضافة وزن / فئة</button>
+                <Button variant="unstyled" type="button" className="px-3 py-1.5 bg-brand-primary/10 text-brand-primary font-bold rounded-lg" onClick={() => setForm({ ...form, options: [...form.options, { label: "", priceYer: "" }] })}>+ إضافة وزن / فئة</Button>
               </div>
             )}
           </div>
@@ -432,24 +432,24 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
             />
             <span>عرض خاص 🎁</span>
           </label>
-          <button type="submit" className="py-2 bg-brand-primary text-white font-bold rounded-xl hover:bg-emerald-800">
+          <Button variant="unstyled" type="submit" className="py-2 bg-brand-primary text-primary-foreground font-bold rounded-xl hover:bg-brand-primary/90">
             {form.id ? "تحديث الصنف" : "إضافة الصنف"}
-          </button>
+          </Button>
         </form>
       </div>
 
       <div className="space-y-2">
         {products.map((p) => (
-          <div key={p.id} className="bg-white rounded-xl border p-3 flex items-center justify-between text-xs gap-2">
+          <div key={p.id} className="bg-card rounded-xl border p-3 flex items-center justify-between text-xs gap-2">
             <div className="min-w-0">
-              <p className="font-bold text-gray-800 truncate">{p.name}</p>
-              <p className="text-gray-400 text-[10px]">
+              <p className="font-bold text-foreground truncate">{p.name}</p>
+              <p className="text-muted-foreground text-[10px]">
                 {p.price_yer.toLocaleString()} ريال — مخزون {p.stock_quantity}
-                {p.stock_quantity <= p.low_stock_threshold && <span className="text-amber-600 font-bold"> ⚠️ منخفض</span>}
+                {p.stock_quantity <= p.low_stock_threshold && <span className="text-brand-dark font-bold"> ⚠️ منخفض</span>}
               </p>
             </div>
             <div className="flex gap-1.5 shrink-0">
-              <button
+              <Button variant="unstyled"
                 onClick={() =>
                   setForm({
                     id: p.id,
@@ -467,24 +467,24 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
                 className="px-2.5 py-1.5 bg-brand-primary/10 text-brand-primary font-bold rounded-lg"
               >
                 تعديل
-              </button>
+              </Button>
               {confirmDelete === p.id ? (
                 <>
-                  <button onClick={() => remove(p.id)} className="px-2.5 py-1.5 bg-red-500 text-white font-bold rounded-lg">
+                  <Button variant="unstyled" onClick={() => remove(p.id)} className="px-2.5 py-1.5 bg-destructive/100 text-primary-foreground font-bold rounded-lg">
                     تأكيد الحذف
-                  </button>
-                  <button onClick={() => setConfirmDelete(null)} className="px-2.5 py-1.5 bg-gray-100 text-gray-500 rounded-lg">
+                  </Button>
+                  <Button variant="unstyled" onClick={() => setConfirmDelete(null)} className="px-2.5 py-1.5 bg-muted text-muted-foreground rounded-lg">
                     إلغاء
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button
+                <Button variant="unstyled"
                   onClick={() => setConfirmDelete(p.id)}
-                  className="px-2.5 py-1.5 bg-red-50 text-red-600 font-bold rounded-lg"
+                  className="px-2.5 py-1.5 bg-destructive/10 text-destructive font-bold rounded-lg"
                   aria-label="حذف"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -524,62 +524,68 @@ function ReportsTab() {
     const w = window.open("", "_blank");
     if (!w) { toast.error("اسمح بفتح النوافذ المنبثقة لتنزيل التقرير"); return; }
     const esc = (v: unknown) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
+    const theme = getComputedStyle(document.querySelector(".takseeb-theme") ?? document.documentElement);
+    const reportPrimary = theme.getPropertyValue("--primary");
+    const reportInk = theme.getPropertyValue("--foreground");
+    const reportMuted = theme.getPropertyValue("--muted-foreground");
+    const reportBorder = theme.getPropertyValue("--border");
+    const reportPaper = theme.getPropertyValue("--primary-foreground");
     const rows = data.rows.map((r) => `<tr><td>${esc(r.invoice_number)}</td><td>${r.total_yer.toLocaleString()}</td><td>${(Number(r.commission_rate) * 100).toFixed(1)}%</td><td>${r.commission_yer.toLocaleString()}</td><td>${r.merchant_net_yer.toLocaleString()}</td><td>${esc(STATUS_LABELS[r.status] ?? r.status)}</td><td>${new Date(r.created_at).toLocaleDateString("ar-YE")}</td></tr>`).join("");
-    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مالي - ${esc(settings.store_name_ar)} ${new Date().toISOString().slice(0, 10)}</title><style>@page{size:A4;margin:12mm}body{font-family:${settings.font_family},sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{color:${settings.primary_color};margin:0}p{color:#555}.cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;border:1px solid #ddd;border-radius:8px;padding:8px}.card b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:${settings.primary_color};color:#fff}th,td{border:1px solid #ddd;padding:6px;text-align:right}tr{break-inside:avoid}</style></head><body><h1>التقرير المالي — ${esc(settings.store_name_ar)}</h1><p>الفترة: ${esc(from || "البداية")} إلى ${esc(to || "اليوم")} — تاريخ الإصدار: ${new Date().toLocaleString("ar-YE")}</p><div class="cards"><div class="card">عدد الفواتير<b>${data.totals.count}</b></div><div class="card">إجمالي المبيعات<b>${data.totals.sales.toLocaleString()} ريال</b></div><div class="card">عائد منصة تكسيب<b>${data.totals.commission.toLocaleString()} ريال</b></div><div class="card">صافي مستحق البقالة<b>${data.totals.merchantNet.toLocaleString()} ريال</b></div></div><table><thead><tr><th>الفاتورة</th><th>الإجمالي</th><th>العمولة</th><th>عائد تكسيب</th><th>صافي البقالة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows || '<tr><td colspan="7">لا توجد فواتير في هذه الفترة</td></tr>'}</tbody></table><p>بدعم وتشغيل منصة تكسيب للحلول الرقمية</p></body></html>`);
+    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مالي - ${esc(settings.store_name_ar)} ${new Date().toISOString().slice(0, 10)}</title><style>@page{size:A4;margin:12mm}body{font-family:'IBM Plex Sans Arabic',sans-serif;color:${reportInk};-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{color:${reportPrimary};margin:0}p{color:${reportMuted}}.cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;border:1px solid ${reportBorder};border-radius:8px;padding:8px}.card b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:${reportPrimary};color:${reportPaper}}th,td{border:1px solid ${reportBorder};padding:6px;text-align:right}tr{break-inside:avoid}</style></head><body><h1>التقرير المالي — ${esc(settings.store_name_ar)}</h1><p>الفترة: ${esc(from || "البداية")} إلى ${esc(to || "اليوم")} — تاريخ الإصدار: ${new Date().toLocaleString("ar-YE")}</p><div class="cards"><div class="card">عدد الفواتير<b>${data.totals.count}</b></div><div class="card">إجمالي المبيعات<b>${data.totals.sales.toLocaleString()} ريال</b></div><div class="card">عائد منصة تكسيب<b>${data.totals.commission.toLocaleString()} ريال</b></div><div class="card">صافي مستحق البقالة<b>${data.totals.merchantNet.toLocaleString()} ريال</b></div></div><table><thead><tr><th>الفاتورة</th><th>الإجمالي</th><th>العمولة</th><th>عائد تكسيب</th><th>صافي البقالة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows || '<tr><td colspan="7">لا توجد فواتير في هذه الفترة</td></tr>'}</tbody></table><p>بدعم وتشغيل منصة تكسيب للحلول الرقمية</p></body></html>`);
     w.document.close();
     w.focus();
     setTimeout(() => w.print(), 300);
   };
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="bg-white rounded-2xl border p-4 flex flex-wrap items-end gap-2">
+    <div className="takseeb-theme space-y-4 text-xs" dir="rtl">
+      <div className="bg-card rounded-lg border p-4 flex flex-wrap items-end gap-2">
         <label className="space-y-1">
-          <span className="block text-gray-500">من تاريخ</span>
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="p-2 border rounded-xl" />
+          <span className="block text-muted-foreground">من تاريخ</span>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="p-2 border rounded-lg" />
         </label>
         <label className="space-y-1">
-          <span className="block text-gray-500">إلى تاريخ</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="p-2 border rounded-xl" />
+          <span className="block text-muted-foreground">إلى تاريخ</span>
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="p-2 border rounded-lg" />
         </label>
-        <button onClick={() => refetch()} className="py-2 px-4 bg-brand-primary text-white font-bold rounded-xl">
+        <Button variant="unstyled" onClick={() => refetch()} className="py-2 px-4 bg-brand-primary text-primary-foreground font-bold rounded-lg">
           {isFetching ? "..." : "تحديث"}
-        </button>
-        <button onClick={exportCsv} className="py-2 px-4 bg-[#0F2137] text-white font-bold rounded-xl flex items-center gap-1">
+        </Button>
+        <Button variant="unstyled" onClick={exportCsv} className="py-2 px-4 bg-brand-dark text-primary-foreground font-bold rounded-lg flex items-center gap-1">
           <Download className="w-3.5 h-3.5" /> Excel / CSV
-        </button>
-        <button onClick={exportPdf} className="py-2 px-4 bg-[#F97316] text-white font-bold rounded-xl flex items-center gap-1">
+        </Button>
+        <Button variant="unstyled" onClick={exportPdf} className="py-2 px-4 bg-primary text-primary-foreground font-bold rounded-lg flex items-center gap-1">
           <Download className="w-3.5 h-3.5" /> تنزيل PDF
-        </button>
-        <button onClick={() => window.print()} className="py-2 px-4 bg-gray-100 text-gray-700 font-bold rounded-xl flex items-center gap-1">
+        </Button>
+        <Button variant="unstyled" onClick={() => window.print()} className="py-2 px-4 bg-muted text-foreground font-bold rounded-lg flex items-center gap-1">
           <Printer className="w-3.5 h-3.5" /> طباعة
-        </button>
+        </Button>
       </div>
 
       {data && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="bg-white rounded-2xl border p-3">
-              <p className="text-gray-400">عدد الفواتير</p>
-              <p className="text-lg font-black text-gray-800">{data.totals.count}</p>
+            <div className="bg-card rounded-lg border p-3">
+              <p className="text-muted-foreground">عدد الفواتير</p>
+              <p className="text-lg font-black text-foreground">{data.totals.count}</p>
             </div>
-            <div className="bg-white rounded-2xl border p-3">
-              <p className="text-gray-400">إجمالي المبيعات</p>
-              <p className="text-lg font-black text-gray-800">{data.totals.sales.toLocaleString()}</p>
+            <div className="bg-card rounded-lg border p-3">
+              <p className="text-muted-foreground">إجمالي المبيعات</p>
+              <p className="text-lg font-black text-foreground">{data.totals.sales.toLocaleString()}</p>
             </div>
-            <div className="bg-white rounded-2xl border p-3">
-              <p className="text-gray-400">عائد منصة تكسيب</p>
-              <p className="text-lg font-black text-[#F97316]">{data.totals.commission.toLocaleString()}</p>
+            <div className="bg-card rounded-lg border p-3">
+              <p className="text-muted-foreground">عائد منصة تكسيب</p>
+              <p className="text-lg font-black text-primary">{data.totals.commission.toLocaleString()}</p>
             </div>
-            <div className="bg-white rounded-2xl border p-3">
-              <p className="text-gray-400">صافي مستحق البقالة</p>
+            <div className="bg-card rounded-lg border p-3">
+              <p className="text-muted-foreground">صافي مستحق البقالة</p>
               <p className="text-lg font-black text-brand-primary">{data.totals.merchantNet.toLocaleString()}</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border overflow-x-auto">
+          <div className="bg-card rounded-lg border overflow-x-auto">
             <table className="w-full text-right">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-muted text-muted-foreground">
                 <tr>
                   <th className="p-2">الفاتورة</th>
                   <th className="p-2">الإجمالي</th>
@@ -596,7 +602,7 @@ function ReportsTab() {
                     <td className="p-2 font-bold">{r.invoice_number}</td>
                     <td className="p-2">{r.total_yer.toLocaleString()}</td>
                     <td className="p-2">{(Number(r.commission_rate) * 100).toFixed(1)}%</td>
-                    <td className="p-2 text-[#F97316] font-bold">{r.commission_yer.toLocaleString()}</td>
+                    <td className="p-2 text-primary font-bold">{r.commission_yer.toLocaleString()}</td>
                     <td className="p-2 text-brand-primary font-bold">{r.merchant_net_yer.toLocaleString()}</td>
                     <td className="p-2">{STATUS_LABELS[r.status] ?? r.status}</td>
                     <td className="p-2">{new Date(r.created_at).toLocaleDateString("ar-YE")}</td>
@@ -614,27 +620,27 @@ function ReportsTab() {
 function WhatsappTab({ logs }: { logs: AdminData["whatsappLogs"] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="space-y-2 text-xs">
+    <div className="takseeb-theme space-y-2 text-xs" dir="rtl">
       <Button variant="outline" onClick={async () => {
         try {
           const results = await sendPendingWhatsApp();
           toast.info(`قُبل للإرسال: ${results.filter(r => r.status === 'accepted').length}، بانتظار اعتماد القالب: ${results.filter(r => r.status === 'blocked_template').length}`);
         } catch (error) { toast.error(error instanceof Error ? error.message : 'تعذر الإرسال'); }
       }}>إرسال الرسائل المعلّقة</Button>
-      {logs.length === 0 && <p className="text-center text-gray-400 py-8">لا توجد رسائل بعد</p>}
+      {logs.length === 0 && <p className="text-center text-muted-foreground py-8">لا توجد رسائل بعد</p>}
       {logs.map((log) => (
-        <div key={log.id} className="bg-white rounded-xl border p-3">
-          <button onClick={() => setOpen(open === log.id ? null : log.id)} className="w-full flex items-center justify-between">
-            <span className="font-bold text-gray-700">
+        <div key={log.id} className="bg-card rounded-lg border p-3">
+          <Button variant="unstyled" onClick={() => setOpen(open === log.id ? null : log.id)} className="w-full grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-center text-start">
+            <span className="font-bold text-foreground min-w-0 break-words">
               {log.template} — <span dir="ltr">{log.recipient}</span>
               <span className="text-muted-foreground"> — {log.status}</span>
             </span>
-            <span className="flex items-center gap-2 text-gray-400">
+            <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
               <span className="text-[10px]">{new Date(log.created_at).toLocaleString("ar-YE")}</span>
               {open === log.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </span>
-          </button>
-          {open === log.id && <pre className="mt-2 bg-gray-50 rounded-lg p-2 whitespace-pre-wrap text-[11px] text-gray-600">{log.body}</pre>}
+          </Button>
+          {open === log.id && <pre className="mt-2 bg-muted rounded-lg p-2 whitespace-pre-wrap text-[11px] text-muted-foreground">{log.body}</pre>}
         </div>
       ))}
     </div>
@@ -672,12 +678,12 @@ function AdminPage() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4" dir="rtl">
-        <div className="bg-white rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
-          <p className="font-bold text-gray-700 text-sm">لوحة التحكم تتطلب تسجيل الدخول</p>
-          <button onClick={() => setAuthOpen(true)} className="w-full py-2.5 bg-brand-primary text-white font-bold rounded-xl text-xs">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
+        <div className="bg-card rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
+          <p className="font-bold text-foreground text-sm">لوحة التحكم تتطلب تسجيل الدخول</p>
+          <Button variant="unstyled" onClick={() => setAuthOpen(true)} className="w-full py-2.5 bg-brand-primary text-primary-foreground font-bold rounded-xl text-xs">
             تسجيل الدخول
-          </button>
+          </Button>
           <Link to="/" className="block text-brand-primary text-xs font-bold">
             العودة للمتجر
           </Link>
@@ -689,9 +695,9 @@ function AdminPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4" dir="rtl">
-        <div className="bg-white rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
-          <p className="font-bold text-gray-700 text-sm">هذا الحساب لا يملك صلاحية لوحة التحكم</p>
+      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
+        <div className="bg-card rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
+          <p className="font-bold text-foreground text-sm">هذا الحساب لا يملك صلاحية لوحة التحكم</p>
           <Link to="/" className="block text-brand-primary text-xs font-bold">
             العودة للمتجر
           </Link>
@@ -716,12 +722,12 @@ function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-10" dir="rtl">
-      <header className="bg-white border-b border-brand-primary/10 sticky top-0 z-40">
-        <div className="max-w-md mx-auto md:max-w-5xl px-4 py-3 flex items-center justify-between">
-          <div>
-            <h1 className="font-black text-brand-primary">لوحة تحكم {settings.store_name_ar}</h1>
-            <p className="text-[10px] text-gray-400">
+    <div className="min-h-screen bg-background pb-10" dir="rtl">
+      <header className="bg-card border-b border-brand-primary/10 sticky top-0 z-40">
+        <div className="max-w-md mx-auto md:max-w-5xl px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:flex sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-black text-brand-primary break-words">لوحة تحكم {settings.store_name_ar}</h1>
+            <p className="text-[10px] text-muted-foreground">
               {isOwner ? "مالك المنصة (تكسيب) — وصول كامل" : storeOwner ? 'مالك المتجر — إدارة المتجر' : 'مدير تشغيلي — تجهيز وشحن الطلبات'}
             </p>
           </div>
@@ -732,21 +738,21 @@ function AdminPage() {
         </div>
         <div className="max-w-md mx-auto md:max-w-5xl px-4 pb-2 flex gap-2 overflow-x-auto">
           {tabs.map((t) => (
-            <button
+            <Button variant="unstyled"
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap ${
-                tab === t.id ? "bg-brand-primary text-white" : "bg-gray-100 text-gray-600"
+                tab === t.id ? "bg-brand-primary text-primary-foreground" : "bg-muted text-muted-foreground"
               }`}
             >
               {t.label}
-            </button>
+            </Button>
           ))}
         </div>
       </header>
 
-      <main className="max-w-md mx-auto md:max-w-5xl px-3 pt-4">
-        {isLoading && <p className="text-center text-gray-400 text-xs py-10">جارٍ التحميل...</p>}
+      <main className={`${["reports","settings","whatsapp","users"].includes(tab) ? "takseeb-theme" : ""} max-w-md mx-auto md:max-w-5xl px-3 pt-4`}>
+        {isLoading && <p className="text-center text-muted-foreground text-xs py-10">جارٍ التحميل...</p>}
         {data && tab === "orders" && <OrdersTab orders={data.orders} role={data.role} refresh={refresh} />}
         {data && tab === "products" && <ProductsTab products={data.products} categories={data.categories} refresh={refresh} />}
         {data && storeOwner && tab === "reports" && <ReportsTab />}

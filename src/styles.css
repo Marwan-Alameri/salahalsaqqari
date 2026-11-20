@@ -33,6 +33,8 @@
   --color-brand-primary: var(--brand-primary);
   --color-brand-secondary: var(--brand-secondary);
   --color-brand-accent: var(--brand-accent);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
   --font-sans: var(--brand-font);
   --color-guide-navy: var(--guide-navy);
   --color-guide-ink: var(--guide-ink);
@@ -82,9 +84,11 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 :root {
-  --brand-primary: #15803D;
-  --brand-secondary: #DE1A21;
-  --brand-accent: #FBBD17;
+  --brand-primary: oklch(0.574 0.223 27.0);
+  --brand-secondary: oklch(0.244 0.006 0.6);
+  --brand-accent: oklch(0.833 0.167 84.0);
+  --brand-dark: oklch(0.244 0.006 0.6);
+  --brand-soft: oklch(0.97 0.01 27);
   --brand-font: Arial;
   /* ألوان دليل الاستخدام والنوافذ الترحيبية */
   --guide-navy: oklch(0.244 0.006 0.6);        /* الأسود الفحمي #231F20 */
@@ -191,3 +195,43 @@
   .print-hide { display: none !important; }
   .print-invoice { break-inside: avoid; }
 }
+
+/* Scoped identity: portals must carry this class themselves. Store data is unchanged. */
+.takseeb-theme {
+  --primary: oklch(0.6 0.15 155);
+  --primary-foreground: oklch(1 0 0);
+  --brand-primary: var(--primary);
+  --brand-dark: oklch(0.27 0.02 235);
+  --brand-secondary: var(--brand-dark);
+  --brand-soft: oklch(0.97 0.02 158);
+  --brand-accent: oklch(0.95 0.035 158);
+  --background: oklch(1 0 0);
+  --foreground: var(--brand-dark);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --muted: var(--brand-soft);
+  --muted-foreground: oklch(0.46 0.025 235);
+  --accent: var(--brand-accent);
+  --accent-foreground: var(--brand-dark);
+  --secondary: var(--brand-soft);
+  --secondary-foreground: var(--brand-dark);
+  --border: oklch(0.89 0.025 158);
+  --input: var(--border);
+  --ring: var(--primary);
+  --guide-navy: var(--brand-dark);
+  --guide-ink: var(--primary-foreground);
+  --guide-highlight: var(--brand-accent);
+  --guide-action: var(--primary);
+  --guide-action-hover: oklch(0.52 0.13 155);
+  --guide-warning: var(--primary);
+  --brand-font: 'IBM Plex Sans Arabic';
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  border-color: var(--border);
+}
+.takseeb-theme :is(h1,h2,h3,h4,[data-slot="dialog-title"]) {
+  font-family: 'Cairo', sans-serif;
+  letter-spacing: 0;
+}
+.takseeb-theme :is(input,textarea,select) { min-width: 0; max-width: 100%; }
+.takseeb-theme :is(button,[data-slot="button"]) { border-radius: 0.5rem; }
+.takseeb-theme pre { overflow-wrap: anywhere; }

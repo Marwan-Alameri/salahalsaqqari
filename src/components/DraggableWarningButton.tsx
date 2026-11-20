@@ -18,8 +18,8 @@ export function DraggableWarningButton({ onOpen }: { onOpen: () => void }) {
     window.addEventListener('resize', clamp);
     return () => window.removeEventListener('resize', clamp);
   }, []);
-  return <Button ref={ref} size="icon" variant="destructive" title="إظهار التنبيه" aria-label="إظهار التنبيه"
-    className="fixed left-2 top-24 z-50 rounded-full size-10 touch-none select-none cursor-grab active:cursor-grabbing"
+  return <Button ref={ref} size="icon" title="إظهار التنبيه" aria-label="إظهار التنبيه"
+    className="takseeb-theme fixed left-2 top-24 z-50 rounded-full size-10 touch-none select-none cursor-grab active:cursor-grabbing"
     onPointerDown={e => {
       const box = e.currentTarget.getBoundingClientRect();
       moved.current = false;

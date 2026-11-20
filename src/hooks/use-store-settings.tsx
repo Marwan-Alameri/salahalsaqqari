@@ -10,11 +10,8 @@ export function StoreSettingsProvider({ children }: { children: ReactNode }) {
   const settings = resolveSettings(Object.entries(data ?? {}).map(([key, value]) => ({ key, value })));
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty('--brand-primary', settings.primary_color);
-    root.style.setProperty('--brand-secondary', settings.secondary_color);
-    root.style.setProperty('--brand-accent', settings.accent_color);
     root.style.setProperty('--brand-font', settings.font_family);
-  }, [settings.primary_color, settings.secondary_color, settings.accent_color, settings.font_family]);
+  }, [settings.font_family]);
   return <StoreSettingsContext.Provider value={settings}>{children}</StoreSettingsContext.Provider>;
 }
 export const useStoreSettings = () => useContext(StoreSettingsContext);

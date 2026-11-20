@@ -31,6 +31,9 @@ use the editor.
 
 ## Architecture
 
+- Scope dual identity through semantic CSS variables on designated panels and portal roots; storefront colors are fixed independently of stored white-label colors so existing records remain untouched.
+- Bank receipt examples use nullable owned-asset slots, never empty image URLs; navigation screenshots are not presented as valid payment receipts.
+
 - White-label values use validated store_settings and a React Query provider with STORE/owned-asset fallbacks; public reads use an explicit safe allowlist, while only platform_owner/store_owner may save atomically through RLS.
 - New orders capture immutable public store_context and payment destinations so subsequent branding changes cannot rewrite historical invoices; settlement and receipts remain YER, with SAR as display-only until trusted foreign-currency evidence is supported.
 

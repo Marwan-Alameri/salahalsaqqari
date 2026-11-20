@@ -39,7 +39,7 @@ export const SETTINGS_DEFAULTS: Record<SettingKey, string> = {
   logo_url: STORE.logo, site_url: STORE.siteUrl, invoice_prefix: STORE.invoicePrefix, reservation_minutes: '30',
   guide_images: JSON.stringify([guide1.url, guide2.url, guide3.url, guide4.url]), banner_url: '',
   welcome_note: 'يا هلا فيك! مقاضيك لباب بيتك', support_note: 'بدعم وتشغيل منصة تكسيب للحلول الرقمية',
-  primary_color: '#15803D', secondary_color: '#DE1A21', accent_color: '#FBBD17', font_family: 'Arial',
+   primary_color: '#DE1A21', secondary_color: '#231F20', accent_color: '#FBBD17', font_family: 'Arial',
   show_sar: 'true', show_yer: 'true', primary_currency: 'YER', exchange_rate: '535',
   haseb_enabled: 'true', haseb_point_number: '', haseb_point_name: '', kuraimi_yer_enabled: 'true', kuraimi_yer_account: '',
   kuraimi_sar_enabled: 'false', kuraimi_sar_account: '', account_holder_name: STORE.name, credit_enabled: 'true',

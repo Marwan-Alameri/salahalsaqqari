@@ -30,7 +30,7 @@ export function UsersPanel() {
   };
   const list = data.filter((u) => `${u.email} ${u.name}`.toLowerCase().includes(q.toLowerCase()));
   return (
-    <section className="space-y-3 text-sm">
+    <section className="takseeb-theme space-y-3 text-sm" dir="rtl">
       <h2 className="font-bold">إدارة المستخدمين والصلاحيات ({data.length})</h2>
       {error && <p className="text-destructive">تعذر تحميل المستخدمين</p>}
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو البريد" className="w-full border border-input bg-background p-2 rounded-md" />

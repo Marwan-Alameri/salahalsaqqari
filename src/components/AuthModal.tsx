@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useState } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
@@ -64,26 +65,26 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-xs w-full p-5 space-y-3 shadow-2xl text-xs relative" dir="rtl">
-        <button onClick={onClose} className="absolute top-3 left-3 text-gray-400" aria-label="إغلاق">
+    <div className="fixed inset-0 z-50 bg-brand-dark/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-card rounded-3xl max-w-xs w-full p-5 space-y-3 shadow-2xl text-xs relative" dir="rtl">
+        <Button variant="unstyled" onClick={onClose} className="absolute top-3 left-3 text-muted-foreground" aria-label="إغلاق">
           <X className="w-4 h-4" />
-        </button>
-        <h3 className="font-extrabold text-sm text-[#15803D] text-center">
+        </Button>
+        <h3 className="font-extrabold text-sm text-primary text-center">
           {mode === "signin" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
         </h3>
 
-        <button
+        <Button variant="unstyled"
           type="button"
           onClick={handleGoogle}
           disabled={busy}
-          className="w-full py-2.5 bg-white border border-[#747775] rounded-xl font-medium text-[#1F1F1F] flex items-center justify-center gap-2.5 px-3 hover:bg-gray-50 transition disabled:opacity-50"
+          className="w-full py-2.5 bg-card border border-input rounded-xl font-medium text-foreground flex items-center justify-center gap-2.5 px-3 hover:bg-muted transition disabled:opacity-50"
         >
           <GoogleLogo />
           المتابعة بحساب Google
-        </button>
+        </Button>
 
-        <div className="flex items-center gap-2 text-gray-400">
+        <div className="flex items-center gap-2 text-muted-foreground">
           <div className="h-px bg-gray-200 flex-1" />
           <span>أو بالبريد الإلكتروني</span>
           <div className="h-px bg-gray-200 flex-1" />
@@ -118,22 +119,22 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => setPassword(e.target.value)}
             className="w-full p-2.5 border rounded-xl"
           />
-          <button
+          <Button variant="unstyled"
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 bg-[#15803D] text-white font-bold rounded-xl disabled:opacity-50"
+            className="w-full py-2.5 bg-primary text-primary-foreground font-bold rounded-xl disabled:opacity-50"
           >
             {mode === "signin" ? "دخول" : "إنشاء الحساب"}
-          </button>
+          </Button>
         </form>
 
-        <button
+        <Button variant="unstyled"
           type="button"
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          className="w-full text-center text-[#15803D] font-bold"
+          className="w-full text-center text-primary font-bold"
         >
           {mode === "signin" ? "ليس لديك حساب؟ سجّل الآن" : "لديك حساب؟ سجّل الدخول"}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { ArrowRight, Upload, CheckCircle, Clock, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyOrders, submitReceipt } from "@/lib/store.functions";
+import { BankReceiptGuide } from '@/components/BankReceiptGuide';
 import { ReceiptGuide } from "@/components/ReceiptGuide";
 import { AuthModal } from "@/components/AuthModal";
 import type { Session } from "@supabase/supabase-js";
@@ -35,16 +36,16 @@ export const Route = createFileRoute("/orders")({
 });
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  awaiting_payment: { label:"بانتظار السداد", color:"bg-amber-100 text-amber-800" },
-  payment_review: { label:"جاري المطابقة والقبول", color:"bg-blue-100 text-blue-800" },
-  processing: { label:"قيد التجهيز", color:"bg-emerald-100 text-emerald-800" },
-  pending_payment: { label: "بانتظار السداد ورفع السند", color: "bg-amber-100 text-amber-800" },
-  receipt_submitted: { label: "السند قيد المراجعة", color: "bg-blue-100 text-blue-800" },
-  confirmed: { label: "تم تأكيد الطلب", color: "bg-emerald-100 text-emerald-800" },
-  preparing: { label: "قيد التجهيز", color: "bg-emerald-100 text-emerald-800" },
-  out_for_delivery: { label: "في الطريق إليك 🛵", color: "bg-emerald-100 text-emerald-800" },
-  delivered: { label: "تم التسليم ✅", color: "bg-gray-100 text-gray-600" },
-  cancelled: { label: "ملغي", color: "bg-red-100 text-red-700" },
+  awaiting_payment: { label:"بانتظار السداد", color:"bg-brand-accent/15 text-brand-dark" },
+  payment_review: { label:"جاري المطابقة والقبول", color:"bg-brand-accent/15 text-brand-dark" },
+  processing: { label:"قيد التجهيز", color:"bg-brand-accent/15 text-brand-dark" },
+  pending_payment: { label: "بانتظار السداد ورفع السند", color: "bg-brand-accent/15 text-brand-dark" },
+  receipt_submitted: { label: "السند قيد المراجعة", color: "bg-brand-accent/15 text-brand-dark" },
+  confirmed: { label: "تم تأكيد الطلب", color: "bg-brand-accent/15 text-brand-dark" },
+  preparing: { label: "قيد التجهيز", color: "bg-brand-accent/15 text-brand-dark" },
+  out_for_delivery: { label: "في الطريق إليك 🛵", color: "bg-brand-accent/15 text-brand-dark" },
+  delivered: { label: "تم التسليم ✅", color: "bg-muted text-muted-foreground" },
+  cancelled: { label: "ملغي", color: "bg-destructive/10 text-destructive" },
 };
 
 type OrderRow = {
@@ -97,19 +98,19 @@ function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void })
   };
 
   return (
-    <form onSubmit={submit} className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2 text-xs">
-      <h4 className="font-bold text-amber-900">رفع السند النهائي PAID:</h4>
+    <form onSubmit={submit} className="bg-brand-accent/15 border border-border rounded-xl p-3 space-y-2 text-xs">
+      <h4 className="font-bold text-brand-dark">رفع السند النهائي PAID:</h4>
       <p className="text-destructive">شاشة تأكيد السداد المسبقة مرفوضة؛ السند يخضع للفحص ثم لمطابقة كشف الحساب لدى التاجر.</p>
       <p>وجهة السداد: <strong dir="ltr">{order.payment_destination}</strong> — {order.payment_recipient_name}</p>
       {order.expires_at && <p>آخر موعد للسداد: {new Date(order.expires_at).toLocaleString('ar-YE')}</p>}
-      <ReceiptGuide />
+      {order.payment_method === 'haseb' ? <ReceiptGuide /> : <BankReceiptGuide />}
       <input
         type="text"
         required
         placeholder="رقم المرجع البنكي / رقم العملية *"
         value={reference}
         onChange={(e) => setReference(e.target.value)}
-        className="w-full p-2 rounded-lg border bg-white"
+        className="w-full p-2 rounded-lg border bg-card"
         dir="ltr"
       />
       <input
@@ -118,21 +119,21 @@ function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void })
         placeholder="مبلغ التحويل بالريال اليمني *"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
-        className="w-full p-2 rounded-lg border bg-white"
+        className="w-full p-2 rounded-lg border bg-card"
         dir="ltr"
       />
-      <label className="flex items-center gap-2 bg-white border rounded-lg p-2 cursor-pointer text-gray-600">
+      <label className="flex items-center gap-2 bg-card border rounded-lg p-2 cursor-pointer text-muted-foreground">
         <Upload className="w-4 h-4 text-brand-primary" />
         <span>{file ? file.name : "إرفاق صورة السند *"}</span>
         <input type="file" required accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
-      <button
+      <Button variant="unstyled"
         type="submit"
         disabled={busy}
-        className="w-full py-2 bg-brand-primary text-white font-bold rounded-lg disabled:opacity-50"
+        className="w-full py-2 bg-brand-primary text-primary-foreground font-bold rounded-lg disabled:opacity-50"
       >
         {busy ? "جارٍ الرفع..." : "إرسال السند للمراجعة"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -164,15 +165,15 @@ function OrdersPage() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4" dir="rtl">
-        <div className="bg-white rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
-          <p className="font-bold text-gray-700 text-sm">سجّل الدخول لعرض طلباتك</p>
-          <button
+      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
+        <div className="bg-card rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
+          <p className="font-bold text-foreground text-sm">سجّل الدخول لعرض طلباتك</p>
+          <Button variant="unstyled"
             onClick={() => setAuthOpen(true)}
-            className="w-full py-2.5 bg-brand-primary text-white font-bold rounded-xl text-xs"
+            className="w-full py-2.5 bg-brand-primary text-primary-foreground font-bold rounded-xl text-xs"
           >
             تسجيل الدخول
-          </button>
+          </Button>
           <Link to="/" className="block text-brand-primary text-xs font-bold">
             العودة للمتجر
           </Link>
@@ -183,10 +184,10 @@ function OrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-10" dir="rtl">
-      <header className="print-hide bg-white border-b border-brand-primary/10 sticky top-0 z-40">
-        <div className="max-w-md mx-auto md:max-w-4xl px-4 py-3 flex items-center justify-between">
-          <h1 className="font-black text-brand-primary">طلباتي — {settings.store_name_ar}</h1>
+    <div className="min-h-screen bg-background pb-10" dir="rtl">
+      <header className="print-hide bg-card border-b border-brand-primary/10 sticky top-0 z-40">
+        <div className="max-w-md mx-auto md:max-w-4xl px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:flex sm:justify-between">
+          <h1 className="font-black text-brand-primary min-w-0 break-words">طلباتي — {settings.store_name_ar}</h1>
           <Link to="/" className="text-xs font-bold text-brand-primary flex items-center gap-1">
             <ArrowRight className="w-4 h-4" />
             العودة للمتجر
@@ -196,9 +197,9 @@ function OrdersPage() {
 
       <main className="max-w-md mx-auto md:max-w-4xl px-3 pt-4 space-y-4">
         <div className="print-hide"><CreditPanel /></div>
-        {isLoading && <p className="text-center text-gray-400 text-xs py-10">جارٍ التحميل...</p>}
+        {isLoading && <p className="text-center text-muted-foreground text-xs py-10">جارٍ التحميل...</p>}
         {!isLoading && orders.length === 0 && (
-          <div className="text-center py-16 text-gray-400 text-sm">
+          <div className="text-center py-16 text-muted-foreground text-sm">
             لا توجد طلبات بعد.
             <Link to="/" className="block text-brand-primary font-bold mt-2">
               ابدأ التسوق الآن
@@ -208,29 +209,29 @@ function OrdersPage() {
 
         {(orders as OrderRow[]).map((order) => {
           const orderSettings = resolveSettings(Object.entries(order.store_context && Object.keys(order.store_context).length ? order.store_context : settings).map(([key,value])=>({key,value})));
-          const status = STATUS_LABELS[order.status] ?? { label: order.status, color: "bg-gray-100 text-gray-600" };
+          const status = STATUS_LABELS[order.status] ?? { label: order.status, color: "bg-muted text-muted-foreground" };
           const receipt = order.payment_receipts?.[0];
           return (
-            <div key={order.id} data-order={order.id} className="print-invoice bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3 text-xs">
+            <div key={order.id} data-order={order.id} className="print-invoice bg-card rounded-2xl border border-border shadow-sm p-4 space-y-3 text-xs">
               <div className="flex items-center gap-3"><img src={orderSettings.logo_url} alt="شعار المتجر" className="size-10 object-contain"/><strong>{orderSettings.store_name_ar}</strong><Button variant="outline" size="icon" className="print-hide ms-auto" aria-label="طباعة الفاتورة" title="طباعة الفاتورة" onClick={()=>{document.querySelectorAll('.print-invoice').forEach(el=>el.classList.toggle('print-hide',el.getAttribute('data-order')!==order.id));window.print();document.querySelectorAll('.print-invoice').forEach(el=>el.classList.remove('print-hide'));}}><Printer className="size-4"/></Button></div>
               <div className="flex items-center justify-between">
-                <span className="font-black text-gray-800">{order.invoice_number}</span>
+                <span className="font-black text-foreground">{order.invoice_number}</span>
                 <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${status.color}`}>{status.label}</span>
               </div>
-              <div className="text-[10px] text-gray-400">
+              <div className="text-[10px] text-muted-foreground">
                 {new Date(order.created_at).toLocaleString("ar-YE")}
               </div>
 
               <div className="space-y-1 border-t pt-2">
                 {order.order_items.map((item) => (
-                  <div key={item.id} className="flex justify-between text-gray-600">
+                  <div key={item.id} className="flex justify-between text-muted-foreground">
                     <span>
                       {item.name} × {item.quantity}
                     </span>
                     <span className="font-bold">{formatStoreAmount(item.line_total_yer,orderSettings)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between text-gray-500 pt-1">
+                <div className="flex justify-between text-muted-foreground pt-1">
                   <span>التوصيل</span>
                   <span className="text-brand-primary font-bold">مجاناً 🚚</span>
                 </div>
@@ -241,7 +242,7 @@ function OrdersPage() {
               </div>
 
               {order.courier_name && (
-                <p className="text-gray-500">🙍🏻‍♂️ مندوب التوصيل: {order.courier_name}</p>
+                <p className="text-muted-foreground">🙍🏻‍♂️ مندوب التوصيل: {order.courier_name}</p>
               )}
 
               {["pending_payment","awaiting_payment"].includes(order.status) && (
@@ -255,10 +256,10 @@ function OrdersPage() {
                 <div
                   className={`rounded-xl p-2.5 flex items-center gap-2 ${
                     receipt.status === "approved"
-                      ? "bg-emerald-50 text-emerald-800"
+                      ? "bg-brand-accent/15 text-brand-dark"
                       : receipt.status === "rejected"
-                        ? "bg-red-50 text-red-700"
-                        : "bg-blue-50 text-blue-800"
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-brand-accent/15 text-brand-dark"
                   }`}
                 >
                   {receipt.status === "approved" ? (
@@ -282,7 +283,7 @@ function OrdersPage() {
           );
         })}
 
-        <p className="text-center text-[10px] text-gray-400 pt-4">{settings.support_note}</p>
+        <p className="text-center text-[10px] text-muted-foreground pt-4">{settings.support_note}</p>
       </main>
     </div>
   );
