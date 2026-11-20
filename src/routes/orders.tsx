@@ -10,25 +10,32 @@ import { ReceiptGuide } from "@/components/ReceiptGuide";
 import { AuthModal } from "@/components/AuthModal";
 import type { Session } from "@supabase/supabase-js";
 import { CreditPanel } from '@/components/CreditPanel';
+import { useStoreSettings, storeSettingsQuery } from '@/hooks/use-store-settings';
+import { resolveSettings, formatStoreAmount } from '@/lib/store-settings';
+import { Button } from '@/components/ui/button';
+import { Printer } from 'lucide-react';
 
 export const Route = createFileRoute("/orders")({
   staticData: { sitemap: false },
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(storeSettingsQuery),
+  head: ({ loaderData }) => {
+    const settings = resolveSettings(Object.entries(loaderData ?? {}).map(([key,value])=>({key,value})));
+    return ({
     meta: [
       { name: 'robots', content: 'noindex, nofollow' },
-      { title: `طلباتي | ${STORE.name}` },
-      { name: "description", content: "تابع طلباتك وارفع سندات الدفع في محلات صلاح السقاري." },
-      { property: "og:title", content: `طلباتي | ${STORE.name}` },
+      { title: `طلباتي | ${settings.store_name_ar}` },
+      { name: "description", content: `تابع طلباتك وارفع سندات الدفع في ${settings.store_name_ar}` },
+      { property: "og:title", content: `طلباتي | ${settings.store_name_ar}` },
       { property: "og:description", content: "تابع طلباتك وارفع سندات الدفع." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
-  }),
+  }); },
   component: OrdersPage,
 });
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  awaiting_payment: { label:"بانتظار السداد — مهلة 30 دقيقة", color:"bg-amber-100 text-amber-800" },
+  awaiting_payment: { label:"بانتظار السداد", color:"bg-amber-100 text-amber-800" },
   payment_review: { label:"جاري المطابقة والقبول", color:"bg-blue-100 text-blue-800" },
   processing: { label:"قيد التجهيز", color:"bg-emerald-100 text-emerald-800" },
   pending_payment: { label: "بانتظار السداد ورفع السند", color: "bg-amber-100 text-amber-800" },
@@ -41,6 +48,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 type OrderRow = {
+  store_context?: Record<string, string>;
   id: string;
   invoice_number: string;
   status: string;
@@ -114,14 +122,14 @@ function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void })
         dir="ltr"
       />
       <label className="flex items-center gap-2 bg-white border rounded-lg p-2 cursor-pointer text-gray-600">
-        <Upload className="w-4 h-4 text-[#15803D]" />
+        <Upload className="w-4 h-4 text-brand-primary" />
         <span>{file ? file.name : "إرفاق صورة السند *"}</span>
         <input type="file" required accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
       <button
         type="submit"
         disabled={busy}
-        className="w-full py-2 bg-[#15803D] text-white font-bold rounded-lg disabled:opacity-50"
+        className="w-full py-2 bg-brand-primary text-white font-bold rounded-lg disabled:opacity-50"
       >
         {busy ? "جارٍ الرفع..." : "إرسال السند للمراجعة"}
       </button>
@@ -130,6 +138,7 @@ function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void })
 }
 
 function OrdersPage() {
+  const settings = useStoreSettings();
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [authOpen, setAuthOpen] = useState(false);
@@ -160,11 +169,11 @@ function OrdersPage() {
           <p className="font-bold text-gray-700 text-sm">سجّل الدخول لعرض طلباتك</p>
           <button
             onClick={() => setAuthOpen(true)}
-            className="w-full py-2.5 bg-[#15803D] text-white font-bold rounded-xl text-xs"
+            className="w-full py-2.5 bg-brand-primary text-white font-bold rounded-xl text-xs"
           >
             تسجيل الدخول
           </button>
-          <Link to="/" className="block text-[#15803D] text-xs font-bold">
+          <Link to="/" className="block text-brand-primary text-xs font-bold">
             العودة للمتجر
           </Link>
         </div>
@@ -175,10 +184,10 @@ function OrdersPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-10" dir="rtl">
-      <header className="bg-white border-b border-[#15803D]/10 sticky top-0 z-40">
+      <header className="print-hide bg-white border-b border-brand-primary/10 sticky top-0 z-40">
         <div className="max-w-md mx-auto md:max-w-4xl px-4 py-3 flex items-center justify-between">
-          <h1 className="font-black text-[#15803D]">طلباتي</h1>
-          <Link to="/" className="text-xs font-bold text-[#15803D] flex items-center gap-1">
+          <h1 className="font-black text-brand-primary">طلباتي — {settings.store_name_ar}</h1>
+          <Link to="/" className="text-xs font-bold text-brand-primary flex items-center gap-1">
             <ArrowRight className="w-4 h-4" />
             العودة للمتجر
           </Link>
@@ -186,22 +195,24 @@ function OrdersPage() {
       </header>
 
       <main className="max-w-md mx-auto md:max-w-4xl px-3 pt-4 space-y-4">
-        <CreditPanel />
+        <div className="print-hide"><CreditPanel /></div>
         {isLoading && <p className="text-center text-gray-400 text-xs py-10">جارٍ التحميل...</p>}
         {!isLoading && orders.length === 0 && (
           <div className="text-center py-16 text-gray-400 text-sm">
             لا توجد طلبات بعد.
-            <Link to="/" className="block text-[#15803D] font-bold mt-2">
+            <Link to="/" className="block text-brand-primary font-bold mt-2">
               ابدأ التسوق الآن
             </Link>
           </div>
         )}
 
         {(orders as OrderRow[]).map((order) => {
+          const orderSettings = resolveSettings(Object.entries(order.store_context && Object.keys(order.store_context).length ? order.store_context : settings).map(([key,value])=>({key,value})));
           const status = STATUS_LABELS[order.status] ?? { label: order.status, color: "bg-gray-100 text-gray-600" };
           const receipt = order.payment_receipts?.[0];
           return (
-            <div key={order.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3 text-xs">
+            <div key={order.id} data-order={order.id} className="print-invoice bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3 text-xs">
+              <div className="flex items-center gap-3"><img src={orderSettings.logo_url} alt="شعار المتجر" className="size-10 object-contain"/><strong>{orderSettings.store_name_ar}</strong><Button variant="outline" size="icon" className="print-hide ms-auto" aria-label="طباعة الفاتورة" title="طباعة الفاتورة" onClick={()=>{document.querySelectorAll('.print-invoice').forEach(el=>el.classList.toggle('print-hide',el.getAttribute('data-order')!==order.id));window.print();document.querySelectorAll('.print-invoice').forEach(el=>el.classList.remove('print-hide'));}}><Printer className="size-4"/></Button></div>
               <div className="flex items-center justify-between">
                 <span className="font-black text-gray-800">{order.invoice_number}</span>
                 <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${status.color}`}>{status.label}</span>
@@ -216,16 +227,16 @@ function OrdersPage() {
                     <span>
                       {item.name} × {item.quantity}
                     </span>
-                    <span className="font-bold">{item.line_total_yer.toLocaleString()} ريال</span>
+                    <span className="font-bold">{formatStoreAmount(item.line_total_yer,orderSettings)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between text-gray-500 pt-1">
                   <span>التوصيل</span>
-                  <span className="text-[#15803D] font-bold">مجاناً 🚚</span>
+                  <span className="text-brand-primary font-bold">مجاناً 🚚</span>
                 </div>
                 <div className="flex justify-between font-black text-sm pt-1 border-t">
                   <span>الإجمالي</span>
-                  <span className="text-[#15803D]">{order.total_yer.toLocaleString()} ريال</span>
+                  <span className="text-brand-primary">{formatStoreAmount(order.total_yer,orderSettings)}</span>
                 </div>
               </div>
 
@@ -234,10 +245,10 @@ function OrdersPage() {
               )}
 
               {["pending_payment","awaiting_payment"].includes(order.status) && (
-                <ReceiptForm
+                <div className="print-hide"><ReceiptForm
                   order={order}
                   onDone={() => queryClient.invalidateQueries({ queryKey: ["my-orders"] })}
-                />
+                /></div>
               )}
 
               {receipt && (
@@ -271,7 +282,7 @@ function OrdersPage() {
           );
         })}
 
-        <p className="text-center text-[10px] text-gray-400 pt-4">بدعم وتشغيل منصة تكسيب للحلول الرقمية</p>
+        <p className="text-center text-[10px] text-gray-400 pt-4">{settings.support_note}</p>
       </main>
     </div>
   );

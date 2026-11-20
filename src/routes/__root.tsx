@@ -1,3 +1,4 @@
+import { StoreSettingsProvider } from '@/hooks/use-store-settings';
 import { STORE } from "@/config/store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -126,8 +127,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* Required: nested routes render here. Removing <StoreSettingsProvider><Outlet /></StoreSettingsProvider> breaks all child routes. */}
+      <StoreSettingsProvider><Outlet /></StoreSettingsProvider>
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
   );

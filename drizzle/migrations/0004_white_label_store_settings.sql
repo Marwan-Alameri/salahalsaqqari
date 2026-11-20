@@ -1,0 +1,51 @@
+ALTER TABLE public.orders ADD COLUMN store_context jsonb NOT NULL DEFAULT '{}'::jsonb;
+GRANT SELECT (store_context) ON public.orders TO authenticated;
+CREATE OR REPLACE FUNCTION public.can_manage_store_settings(_user uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT public.has_role(_user,'platform_owner') OR public.has_role(_user,'store_owner') $$;
+REVOKE ALL ON FUNCTION public.can_manage_store_settings(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.can_manage_store_settings(uuid) TO authenticated,service_role;
+DROP POLICY IF EXISTS "Owners manage settings" ON public.store_settings;
+DROP POLICY IF EXISTS "Anyone reads public settings" ON public.store_settings;
+GRANT SELECT ON public.store_settings TO anon,authenticated;
+GRANT INSERT,UPDATE ON public.store_settings TO authenticated;
+REVOKE DELETE ON public.store_settings FROM authenticated;
+GRANT ALL ON public.store_settings TO service_role;
+ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Safe public store settings" ON public.store_settings FOR SELECT TO anon,authenticated USING (is_public AND key IN ('store_name_ar','store_name_en','store_name','store_description','logo_url','site_url','invoice_prefix','reservation_minutes','guide_images','banner_url','welcome_note','support_note','primary_color','secondary_color','accent_color','font_family','show_sar','show_yer','primary_currency','exchange_rate','sar_exchange_rate','haseb_enabled','haseb_point_number','haseb_point_name','kuraimi_yer_enabled','kuraimi_yer_account','bank_account_number','kuraimi_sar_enabled','kuraimi_sar_account','account_holder_name','credit_enabled','google_site_verification','opening_hours'));
+CREATE POLICY "Owners read store settings" ON public.store_settings FOR SELECT TO authenticated USING(public.can_manage_store_settings(auth.uid()));
+CREATE POLICY "Owners insert store settings" ON public.store_settings FOR INSERT TO authenticated WITH CHECK(public.can_manage_store_settings(auth.uid()));
+CREATE POLICY "Owners update store settings" ON public.store_settings FOR UPDATE TO authenticated USING(public.can_manage_store_settings(auth.uid())) WITH CHECK(public.can_manage_store_settings(auth.uid()));
+CREATE OR REPLACE FUNCTION public.validate_store_setting() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN
+IF NEW.key IN ('contact_phone','whatsapp_phone','email','branches','merchant_alert_phones','whatsapp_invoice_template','whatsapp_merchant_template','whatsapp_status_template','merchant_phone','whatsapp_sending_paused') THEN NEW.is_public:=false; END IF;
+IF NEW.key IN ('exchange_rate','sar_exchange_rate') THEN IF NEW.value::numeric<=0 OR NEW.value::numeric>1000000 OR NEW.value IN ('NaN','Infinity','-Infinity') THEN RAISE EXCEPTION 'Invalid exchange rate'; END IF; END IF;
+IF NEW.key='reservation_minutes' AND (NEW.value::integer<1 OR NEW.value::integer>1440) THEN RAISE EXCEPTION 'Invalid reservation duration'; END IF;
+IF NEW.key IN ('haseb_enabled','kuraimi_yer_enabled','kuraimi_sar_enabled','credit_enabled','show_yer','show_sar') AND NEW.value NOT IN ('true','false') THEN RAISE EXCEPTION 'Invalid boolean setting'; END IF;
+IF NEW.key='primary_currency' AND NEW.value NOT IN ('YER','SAR') THEN RAISE EXCEPTION 'Invalid currency'; END IF;
+IF NEW.key='invoice_prefix' AND NEW.value !~ '^[A-Z][A-Z0-9_]{0,15}-$' THEN RAISE EXCEPTION 'Invalid invoice prefix'; END IF;
+IF NEW.key IN ('primary_color','secondary_color','accent_color') AND NEW.value !~ '^#[0-9a-fA-F]{6}$' THEN RAISE EXCEPTION 'Invalid color'; END IF;
+IF NEW.key='font_family' AND NEW.value NOT IN ('Arial','Tahoma','Georgia','system-ui') THEN RAISE EXCEPTION 'Invalid font'; END IF;
+IF NEW.key IN ('guide_images','branches','merchant_alert_phones') AND jsonb_typeof(NEW.value::jsonb)<>'array' THEN RAISE EXCEPTION 'Invalid list'; END IF;
+IF NEW.key='guide_images' AND jsonb_array_length(NEW.value::jsonb)<>4 THEN RAISE EXCEPTION 'Four guides required'; END IF;
+RETURN NEW; END $$;
+CREATE TRIGGER validate_store_settings BEFORE INSERT OR UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.validate_store_setting();
+CREATE OR REPLACE FUNCTION public.save_store_settings(_settings jsonb) RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$ DECLARE s record; alias_key text; BEGIN
+IF NOT public.can_manage_store_settings(auth.uid()) THEN RAISE EXCEPTION 'لا تملك صلاحية حفظ إعدادات المتجر'; END IF;
+IF jsonb_typeof(_settings)<>'array' OR jsonb_array_length(_settings)>60 THEN RAISE EXCEPTION 'Invalid settings'; END IF;
+FOR s IN SELECT * FROM jsonb_to_recordset(_settings) AS x(key text,value text,is_public boolean) LOOP
+INSERT INTO public.store_settings(key,value,is_public) VALUES(s.key,s.value,s.is_public) ON CONFLICT(key) DO UPDATE SET value=excluded.value,is_public=excluded.is_public;
+alias_key:=CASE s.key WHEN 'exchange_rate' THEN 'sar_exchange_rate' WHEN 'kuraimi_yer_account' THEN 'bank_account_number' WHEN 'store_name_ar' THEN 'store_name' ELSE NULL END;
+IF alias_key IS NOT NULL THEN INSERT INTO public.store_settings(key,value,is_public) VALUES(alias_key,s.value,true) ON CONFLICT(key) DO UPDATE SET value=excluded.value,is_public=true; END IF;
+END LOOP;
+END $$;
+REVOKE ALL ON FUNCTION public.save_store_settings(jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.save_store_settings(jsonb) TO authenticated;
+CREATE OR REPLACE FUNCTION public.next_invoice_number() RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE candidate text; prefix text; BEGIN SELECT value INTO prefix FROM public.store_settings WHERE key='invoice_prefix'; prefix:=coalesce(nullif(prefix,''),'S_ALS-'); LOOP candidate:=prefix||nextval('public.handover_invoice_number_seq')::text; EXIT WHEN NOT EXISTS(SELECT 1 FROM public.orders WHERE invoice_number=candidate); END LOOP; RETURN candidate; END $$;
+REVOKE ALL ON FUNCTION public.next_invoice_number() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.next_invoice_number() TO service_role;
+CREATE OR REPLACE FUNCTION public.capture_store_order_context() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE enabled text; BEGIN
+IF TG_OP='UPDATE' THEN NEW.store_context:=OLD.store_context; RETURN NEW; END IF;
+SELECT value INTO enabled FROM public.store_settings WHERE key=CASE WHEN NEW.payment_method='credit' THEN 'credit_enabled' WHEN NEW.payment_method='haseb' THEN 'haseb_enabled' ELSE 'kuraimi_yer_enabled' END;
+IF coalesce(enabled,'true')<>'true' THEN RAISE EXCEPTION 'طريقة السداد غير مفعلة'; END IF;
+SELECT coalesce(jsonb_object_agg(key,value),'{}'::jsonb) INTO NEW.store_context FROM public.store_settings WHERE is_public AND key NOT IN ('contact_phone','whatsapp_phone','email','branches','merchant_alert_phones','merchant_phone','whatsapp_invoice_template','whatsapp_merchant_template','whatsapp_status_template','whatsapp_sending_paused');
+IF NEW.reservation_active THEN NEW.expires_at:=NEW.created_at+make_interval(mins=>coalesce((SELECT value::integer FROM public.store_settings WHERE key='reservation_minutes'),30)); END IF;
+RETURN NEW; END $$;
+CREATE TRIGGER capture_store_context BEFORE INSERT OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.capture_store_order_context();

@@ -31,7 +31,8 @@ use the editor.
 
 ## Architecture
 
-- UI branding and canonical site links derive from the shared STORE configuration; its logo uses a project-owned asset pointer to avoid inconsistent names and cross-project media dependencies.
+- White-label values use validated store_settings and a React Query provider with STORE/owned-asset fallbacks; public reads use an explicit safe allowlist, while only platform_owner/store_owner may save atomically through RLS.
+- New orders capture immutable public store_context and payment destinations so subsequent branding changes cannot rewrite historical invoices; settlement and receipts remain YER, with SAR as display-only until trusted foreign-currency evidence is supported.
 
 - Orders are created through a service-only transactional database RPC called by authenticated server functions; prices derive from base product prices, fractional stock is locked, financials are isolated, and expired reservations are released atomically to prevent tampering and double-selling.
 - Roles live in public.user_roles; platform_owner is a legacy platform-admin alias, store_owner manages store finances and settings, and store_manager is operational only; server role checks and RLS enforce all privileges.

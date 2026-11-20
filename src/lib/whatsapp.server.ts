@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { verifyWebhookRequest } from '@lovable.dev/webhooks-js';
 import { z } from 'zod';
 import type { Json } from '@/integrations/supabase/types';
+import { resolveSettings } from './store-settings';
 import { templateBodyParameters } from './whatsapp-rules';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/whatsapp';
@@ -64,7 +65,21 @@ export async function sendWhatsAppLog(id: string, timeout = 3000) {
 }
 
 export async function recordNotifications(logs: Array<{ order_id: string; template: string; recipient: string; body: string; parameters: string[] }>) {
-  const { data, error } = await supabaseAdmin.from('whatsapp_logs').insert(logs).select('id');
+  const { data: rows, error: settingsError } = await supabaseAdmin.from('store_settings').select('key,value');
+  if (settingsError) throw settingsError;
+  const settings = resolveSettings(rows ?? []);
+  const templates: Record<string,string> = { s_als_order_invoice: settings.whatsapp_invoice_template, s_als_merchant_order_alert: settings.whatsapp_merchant_template, s_als_order_status_update: settings.whatsapp_status_template };
+  const ids = [...new Set(logs.map(log => log.order_id))];
+  const { data: orders, error: orderError } = await supabaseAdmin.from('orders').select('id,store_context').in('id', ids);
+  if (orderError) throw orderError;
+  const mapped = logs.map(log => {
+    const snapshot = orders?.find(o => o.id === log.order_id)?.store_context;
+    const orderSettings = snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length
+      ? resolveSettings(Object.entries(snapshot).filter((entry): entry is [string,string] => typeof entry[1] === 'string').map(([key,value]) => ({key,value}))) : settings;
+    const body = log.body.replaceAll('محلات صلاح السقاري', orderSettings.store_name_ar);
+    return { ...log, body, template: templates[log.template] ?? log.template };
+  });
+  const { data, error } = await supabaseAdmin.from('whatsapp_logs').insert(mapped).select('id');
   if (error) throw error;
   await Promise.all(data.map(async log => {
     try { await sendWhatsAppLog(log.id); }

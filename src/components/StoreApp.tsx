@@ -1,3 +1,5 @@
+import { useStoreSettings } from '@/hooks/use-store-settings';
+import { formatStoreAmount } from '@/lib/store-settings';
 import { STORE } from "@/config/store";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -49,6 +51,8 @@ const PAYMENT_METHODS = [
 ];
 
 export default function StoreApp() {
+  const settings = useStoreSettings();
+  const amount = (yer: number) => formatStoreAmount(yer, settings);
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -119,16 +123,10 @@ export default function StoreApp() {
     refetchInterval: 5000,
   });
 
-  const { data: settings = [] } = useQuery({
-    queryKey: ["store-settings"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("store_settings").select("key, value").eq("is_public",true);
-      if (error) throw error;
-      return data as Array<{ key: string; value: string }>;
-    },
-  });
-
-  const setting = (key: string) => settings.find((s) => s.key === key)?.value ?? "";
+  const setting = (key: string) => key === 'bank_account_number' ? settings.kuraimi_yer_account : settings[key as keyof typeof settings] ?? '';
+  const paymentMethods = PAYMENT_METHODS.filter(m => settings[m.id === 'haseb' ? 'haseb_enabled' : 'kuraimi_yer_enabled'] === 'true');
+  const availableMethods = creditEligible && settings.credit_enabled === 'true' ? [...paymentMethods, { id: 'credit' as const, label: 'الشراء بالآجل' }] : paymentMethods;
+  useEffect(() => { if (!availableMethods.some(m => m.id === paymentMethod) && availableMethods[0]) setPaymentMethod(availableMethods[0].id); }, [settings.haseb_enabled, settings.kuraimi_yer_enabled, settings.credit_enabled, creditEligible, paymentMethod]);
 
   const filteredProducts = useMemo(
     () =>
@@ -217,16 +215,16 @@ export default function StoreApp() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans pb-20 md:pb-6" dir="rtl">
       {/* الترويسة */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-[#15803D]/10">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-brand-primary/10">
         <div className="max-w-md mx-auto md:max-w-6xl px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md border border-[#15803D]/20 overflow-hidden">
-             <img src={STORE.logo} alt={`شعار ${STORE.name}`} className="w-full h-full object-cover" />
+            <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md border border-brand-primary/20 overflow-hidden">
+             <img src={settings.logo_url} alt={`شعار ${settings.store_name_ar}`} className="w-full h-full object-cover" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h1 className="text-base md:text-lg font-black text-[#DE1A21]">{STORE.name}</h1>
-                <span className="bg-[#FBBD17] text-[#231F20] text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">
+                <h1 className="text-base md:text-lg font-black text-brand-secondary">{settings.store_name_ar}</h1>
+                <span className="bg-brand-accent text-[#231F20] text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">
                   تجزئة تعز
                  </span>
 
@@ -240,7 +238,7 @@ export default function StoreApp() {
 
           <div className="flex items-center gap-2">
             {session ? (
-              <div className="flex items-center gap-1 bg-[#15803D]/10 text-[#15803D] text-xs px-2.5 py-1 rounded-full font-bold">
+              <div className="flex items-center gap-1 bg-brand-primary/10 text-brand-primary text-xs px-2.5 py-1 rounded-full font-bold">
                 <UserCheck className="w-3.5 h-3.5" />
                 <span className="max-w-[70px] truncate">{session.user.email}</span>
                 <button onClick={signOut} className="text-red-500 mr-1" aria-label="خروج">
@@ -250,7 +248,7 @@ export default function StoreApp() {
             ) : (
               <button
                 onClick={() => setAuthOpen(true)}
-                className="text-xs font-bold text-[#15803D] hover:bg-[#15803D]/10 px-2.5 py-1.5 rounded-xl transition"
+                className="text-xs font-bold text-brand-primary hover:bg-brand-primary/10 px-2.5 py-1.5 rounded-xl transition"
               >
                 دخول
               </button>
@@ -264,7 +262,7 @@ export default function StoreApp() {
 
             <button
               onClick={() => setCartOpen(true)}
-              className="relative bg-[#15803D] text-white p-2 rounded-xl shadow-md hover:bg-emerald-800 transition"
+              className="relative bg-brand-primary text-white p-2 rounded-xl shadow-md hover:bg-emerald-800 transition"
               aria-label="السلة"
             >
               <ShoppingCart className="w-5 h-5" />
@@ -277,14 +275,14 @@ export default function StoreApp() {
           </div>
         </div>
 
-        <div className="bg-[#15803D]/5 border-t border-b border-[#15803D]/10 py-1.5 px-4 text-xs">
+        <div className="bg-brand-primary/5 border-t border-b border-brand-primary/10 py-1.5 px-4 text-xs">
           <div className="max-w-md mx-auto md:max-w-6xl flex items-center justify-between text-gray-700">
             <span className="flex items-center gap-1 text-[11px] font-semibold">
               <Truck className="w-3.5 h-3.5 text-[#F97316]" />
               توصيل مجاني
             </span>
             {session && (
-              <Link to="/orders" className="text-[#15803D] font-bold text-[10px] flex items-center gap-1">
+              <Link to="/orders" className="text-brand-primary font-bold text-[10px] flex items-center gap-1">
                 <Package className="w-3 h-3" />
                 طلباتي
               </Link>
@@ -307,25 +305,26 @@ export default function StoreApp() {
 
       <main className="max-w-md mx-auto md:max-w-6xl px-3 pt-3">
         {/* اللافتة */}
-        <div className="relative rounded-2xl bg-gradient-to-r from-[#15803D] via-emerald-700 to-[#15803D] text-white p-4 mb-4 shadow-md overflow-hidden">
+        <div className="relative rounded-2xl bg-gradient-to-r from-brand-primary via-emerald-700 to-brand-primary text-white p-4 mb-4 shadow-md overflow-hidden">
           <div className="absolute right-0 top-0 w-32 h-32 bg-[#F97316]/20 rounded-full blur-2xl" />
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="space-y-1 max-w-[70%]">
-                 <span className="bg-[#FBBD17] text-[#231F20] text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">
+                 <span className="bg-brand-accent text-[#231F20] text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">
                  مقاضي البيت الطازجة 🍏
 
                     </span>
-              <h2 className="text-base md:text-xl font-black">أسعار ما تلاقيها إلا بحارتنا!</h2>
+              <h2 className="text-base md:text-xl font-black">{settings.welcome_note}</h2>
               <p className="text-[11px] text-emerald-100 leading-tight">
-                اطلب بالحبة، الكيلو، أو بالمبلغ وتوصلك مجاناً لباب البيت.
+                {settings.store_description}
               </p>
             </div>
             <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center p-1 border border-white/20 overflow-hidden shadow-lg">
-              <img src={STORE.logo} alt={`شعار ${STORE.name}`} className="w-full h-full object-cover rounded-xl" />
+              <img src={settings.logo_url} alt={`شعار ${settings.store_name_ar}`} className="w-full h-full object-cover rounded-xl" />
             </div>
           </div>
         </div>
 
+        {settings.banner_url && <img src={settings.banner_url} alt={settings.store_name_ar} className="w-full aspect-[3/1] object-cover mb-4" />}
         {/* البحث */}
         <div className="relative mb-4">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -334,7 +333,7 @@ export default function StoreApp() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث عن أغراضك (روتي، حفاضات، حليب، كيك...)"
-            className="w-full pr-9 pl-4 py-2.5 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 focus:border-[#15803D] focus:ring-2 focus:ring-[#15803D]/20 outline-none shadow-sm transition"
+            className="w-full pr-9 pl-4 py-2.5 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 outline-none shadow-sm transition"
           />
         </div>
 
@@ -345,7 +344,7 @@ export default function StoreApp() {
               onClick={() => setSelectedCategory("all")}
               className={`flex flex-col items-center gap-1 p-2 rounded-2xl text-xs font-bold transition-all w-20 ${
                 selectedCategory === "all"
-                  ? "bg-[#15803D] text-white shadow-md scale-105"
+                  ? "bg-brand-primary text-white shadow-md scale-105"
                   : "bg-white text-gray-700 border border-gray-100 hover:bg-gray-50"
               }`}
             >
@@ -358,7 +357,7 @@ export default function StoreApp() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`flex flex-col items-center gap-1 p-2 rounded-2xl text-xs font-bold transition-all w-24 ${
                   selectedCategory === cat.id
-                    ? "bg-[#15803D] text-white shadow-md scale-105"
+                    ? "bg-brand-primary text-white shadow-md scale-105"
                     : "bg-white text-gray-700 border border-gray-100 hover:bg-gray-50"
                 }`}
               >
@@ -417,7 +416,7 @@ export default function StoreApp() {
                   {(product.price_options?.length ?? 0) ? (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {(product.price_options ?? []).map((o, i) => (
-                        <button key={i} onClick={() => setChosen((c) => ({ ...c, [product.id]: i }))} className={`text-[10px] font-bold px-1.5 py-0.5 rounded-lg border ${opt === i ? "bg-[#15803D] text-white border-[#15803D]" : "bg-white text-gray-700 border-gray-200"}`}>
+                        <button key={i} onClick={() => setChosen((c) => ({ ...c, [product.id]: i }))} className={`text-[10px] font-bold px-1.5 py-0.5 rounded-lg border ${opt === i ? "bg-brand-primary text-white border-brand-primary" : "bg-white text-gray-700 border-gray-200"}`}>
                           {o.label}
                         </button>
                       ))}
@@ -428,21 +427,21 @@ export default function StoreApp() {
                 </div>
                 <div className="mt-2 pt-2 border-t border-gray-50 flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-black text-[#15803D]">{itemPrice({ product, option: opt }).toLocaleString()}</span>
+                    <span className="text-xs font-black text-brand-primary">{amount(itemPrice({ product, option: opt }))}</span>
                     <span className="text-[9px] text-gray-400 mr-0.5">ريال</span>
                   </div>
                   {inCart ? (
-                    <div className="flex items-center gap-1 bg-[#15803D]/10 p-1 rounded-xl">
+                    <div className="flex items-center gap-1 bg-brand-primary/10 p-1 rounded-xl">
                       <button
                         onClick={() => updateQty(pk, -1)}
-                        className="w-5 h-5 bg-white text-[#15803D] rounded-lg font-bold text-xs flex items-center justify-center shadow-xs"
+                        className="w-5 h-5 bg-white text-brand-primary rounded-lg font-bold text-xs flex items-center justify-center shadow-xs"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
-                      <span className="text-xs font-bold px-1 text-[#15803D]">{inCart.quantity}</span>
+                      <span className="text-xs font-bold px-1 text-brand-primary">{inCart.quantity}</span>
                       <button
                         onClick={() => addToCart(product, opt)}
-                        className="w-5 h-5 bg-[#15803D] text-white rounded-lg font-bold text-xs flex items-center justify-center shadow-xs"
+                        className="w-5 h-5 bg-brand-primary text-white rounded-lg font-bold text-xs flex items-center justify-center shadow-xs"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
@@ -454,7 +453,7 @@ export default function StoreApp() {
                       className={`w-7 h-7 rounded-xl flex items-center justify-center transition ${
                         isOut
                           ? "bg-gray-100 text-gray-300 cursor-not-allowed"
-                          : "bg-[#15803D] text-white hover:bg-emerald-800 active:scale-95 shadow-xs"
+                          : "bg-brand-primary text-white hover:bg-emerald-800 active:scale-95 shadow-xs"
                       }`}
                       aria-label="أضف للسلة"
                     >
@@ -470,15 +469,15 @@ export default function StoreApp() {
 
       {/* التذييل */}
       <footer className="max-w-md mx-auto md:max-w-6xl px-3 mt-8 text-center">
-        <p className="text-[10px] text-gray-400">بدعم وتشغيل منصة تكسيب للحلول الرقمية</p>
+        <p className="text-[10px] text-gray-400">{settings.support_note}</p>
         <p className="text-[10px] text-gray-400">الدعم الفني: دعم منصة تكسيب للحلول الرقمية</p>
-        <a href="https://wa.me/967734370578?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D8%A8%D9%84%D8%A7%D8%BA%20%D8%B9%D9%86%20%D9%85%D8%B4%D9%83%D9%84%D8%A9" target="_blank" rel="noopener noreferrer" className="inline-block mt-2 mb-20 md:mb-4 px-4 py-2 rounded-full bg-[#15803D] text-white text-xs font-bold">التواصل مع شركة تكسيب للإبلاغ عن أي مشكلة</a>
+        <a href="https://wa.me/967734370578?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D8%A8%D9%84%D8%A7%D8%BA%20%D8%B9%D9%86%20%D9%85%D8%B4%D9%83%D9%84%D8%A9" target="_blank" rel="noopener noreferrer" className="inline-block mt-2 mb-20 md:mb-4 px-4 py-2 rounded-full bg-brand-primary text-white text-xs font-bold">التواصل مع شركة تكسيب للإبلاغ عن أي مشكلة</a>
       </footer>
 
       {/* التنقل السفلي للجوال */}
       <div className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 py-1.5 px-6 md:hidden">
         <div className="max-w-md mx-auto flex items-center justify-between">
-          <button className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#15803D]">
+          <button className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-brand-primary">
             <Home className="w-5 h-5" />
             <span>الرئيسية</span>
           </button>
@@ -486,7 +485,7 @@ export default function StoreApp() {
             onClick={() => setCartOpen(true)}
             className="relative flex flex-col items-center gap-0.5 text-[10px] font-bold text-gray-400"
           >
-            <ShoppingCart className="w-5 h-5 text-[#15803D]" />
+            <ShoppingCart className="w-5 h-5 text-brand-primary" />
             <span>السلة</span>
             {cartCount > 0 && (
               <span className="absolute -top-1 right-2 bg-[#F97316] text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
@@ -508,7 +507,7 @@ export default function StoreApp() {
       {cartOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end">
           <div className="w-full max-w-md bg-white h-full flex flex-col justify-between shadow-2xl" dir="rtl">
-            <div className="bg-[#15803D] text-white p-4 flex items-center justify-between">
+            <div className="bg-brand-primary text-white p-4 flex items-center justify-between">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <ShoppingCart className="w-4 h-4" />
                 مقاضي السلة
@@ -528,7 +527,7 @@ export default function StoreApp() {
                       <div>
                         <h4 className="font-bold text-gray-800">{item.product.name}{item.option !== undefined && ` (${item.product.price_options?.[item.option]?.label})`}</h4>
                         <span className="text-[10px] text-gray-500">
-                          {item.quantity} × {itemPrice(item).toLocaleString()} ريال
+                          {item.quantity} × {amount(itemPrice(item))}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-lg border">
@@ -580,7 +579,7 @@ export default function StoreApp() {
 
                     <h4 className="font-bold text-gray-800 pt-1">طريقة السداد:</h4>
                     <div className="space-y-1">
-                      {(creditEligible ? [...PAYMENT_METHODS,{id:"credit" as const,label:"الشراء بالآجل"}] : PAYMENT_METHODS).map((m) => (
+                      {availableMethods.map((m) => (
                         <label key={m.id} className="flex items-center gap-2">
                           <input
                             type="radio"
@@ -597,21 +596,21 @@ export default function StoreApp() {
                       {paymentMethod === "haseb" ? (
                         <p>
                           <span className="font-bold text-gray-700">رقم نقطة حاسب: </span>
-                          <span className="font-black text-[#15803D]" dir="ltr">{setting("haseb_point_number")}</span>
+                          <span className="font-black text-brand-primary" dir="ltr">{setting("haseb_point_number")}</span>
                         </p>
                       ) : (
                         <p>
                           <span className="font-bold text-gray-700">رقم الحساب البنكي: </span>
-                          <span className="font-black text-[#15803D]" dir="ltr">{setting("bank_account_number")}</span>
+                          <span className="font-black text-brand-primary" dir="ltr">{setting("bank_account_number")}</span>
                         </p>
                       )}
                       <p>
                         <span className="font-bold text-gray-700">اسم صاحب الحساب: </span>
-                        <span className="font-black text-[#15803D]">{setting("account_holder_name")}</span>
+                        <span className="font-black text-brand-primary">{setting("account_holder_name")}</span>
                       </p>
                       {paymentMethod === 'haseb' && <p className="text-muted-foreground">اسم نقطة حاسب: {setting('haseb_point_name')}</p>}
                       {paymentMethod === 'kuraimi_account' && /^0+$/.test(setting('bank_account_number')) && <p className="text-destructive">الحساب البنكي غير مفعّل حالياً؛ اختر حاسب.</p>}
-                      <p className="text-gray-400">لا تحوّل قبل تأكيد الطلب والحصول على كود كود {STORE.invoicePrefix} . لديك 30 دقيقة للسداد ورفع السند النهائي.</p>
+                      <p className="text-gray-400">لا تحوّل قبل تأكيد الطلب والحصول على كود كود {settings.invoice_prefix} . لديك {settings.reservation_minutes} دقيقة للسداد ورفع السند النهائي.</p>
                     </div>}
                   </div>
                 </>
@@ -622,20 +621,20 @@ export default function StoreApp() {
               <div className="p-4 bg-gray-50 border-t space-y-2">
                 <div className="flex justify-between text-xs font-bold text-gray-600">
                   <span>التوصيل:</span> 
-                  <span className="text-[#15803D]">مجاناً 🚚</span>
+                  <span className="text-brand-primary">مجاناً 🚚</span>
                 </div>
                 <div className="flex justify-between font-bold text-sm">
                   <span>الإجمالي:</span>
-                  <span className="text-[#15803D] font-black">{totalYER.toLocaleString()} ريال</span>
+                  <span className="text-brand-primary font-black">{amount(totalYER)}</span>
                 </div>
                 <button
                   onClick={handleCheckout}
-                  disabled={placing}
-                  className="w-full py-3 bg-[#15803D] text-white font-black rounded-xl shadow-md text-xs disabled:opacity-50"
+                  disabled={placing || !availableMethods.length}
+                  className="w-full py-3 bg-brand-primary text-white font-black rounded-xl shadow-md text-xs disabled:opacity-50"
                 >
                   {placing ? "جارٍ إنشاء الطلب..." : "تأكيد الطلب"}
                 </button>
-                <p className="text-center text-[9px] text-gray-400">بدعم وتشغيل منصة تكسيب للحلول الرقمية</p>
+                <p className="text-center text-[9px] text-gray-400">{settings.support_note}</p>
               </div>
             )}
           </div>
@@ -647,7 +646,7 @@ export default function StoreApp() {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-emerald-100 text-xs" dir="rtl">
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 bg-emerald-100 text-[#15803D] rounded-full flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 bg-emerald-100 text-brand-primary rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle className="w-8 h-8" />
               </div>
               <h3 className="font-black text-base text-gray-800">تم استلام طلبك بنجاح!</h3>
@@ -655,14 +654,14 @@ export default function StoreApp() {
             </div>
             <div className="bg-gray-50 p-3 rounded-xl flex justify-between font-bold">
               <span>المبلغ الإجمالي:</span>
-              <span className="text-[#15803D]">{placedOrder.total_yer.toLocaleString()} ريال</span>
+              <span className="text-brand-primary">{amount(placedOrder.total_yer)}</span>
             </div>
             <p className="text-gray-500 text-center leading-relaxed">
-              {paymentMethod === "credit" ? "تم إرسال طلبك إلى قسم التجهيز بحسابك الآجل المعتمد." : "سدّد المبلغ الموضح في صفحة طلباتي خلال 30 دقيقة، ثم أرفق السند النهائي لمطابقة كشف الحساب."}
+              {paymentMethod === "credit" ? "تم إرسال طلبك إلى قسم التجهيز بحسابك الآجل المعتمد." : `سدّد المبلغ الموضح في صفحة طلباتي خلال ${settings.reservation_minutes} دقيقة، ثم أرفق السند النهائي لمطابقة كشف الحساب.`}
             </p>
             <Link
               to="/orders"
-              className="block w-full py-3 bg-[#15803D] text-white font-black rounded-xl shadow-md text-center"
+              className="block w-full py-3 bg-brand-primary text-white font-black rounded-xl shadow-md text-center"
             >
               الذهاب إلى طلباتي ورفع السند
             </Link>

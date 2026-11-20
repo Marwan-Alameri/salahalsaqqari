@@ -1,5 +1,7 @@
 # Requested work
 
+- [x] Add validated white-label settings, strict owner-only writes, public-safe reads, dynamic theme/currency/guides/notifications and immutable order branding; owner save/reload verified, 44 tests pass. SAR remains display-only; no products, users or historical orders changed.
+
 - [x] Verify connected target, grant requested platform owner, align branding/payment account, restore guide images, and verify admin/catalog (19 products, settings save/read verified).
 - [x] List other accounts and deletion impacts: zero other accounts; no users deleted. Any future deletion requires a fresh list and explicit confirmation.
 

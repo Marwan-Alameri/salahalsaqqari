@@ -242,6 +242,7 @@ export type Database = {
           payment_recipient_name: string | null
           reservation_active: boolean
           status: string
+          store_context: Json
           street: string | null
           subtotal_yer: number
           total_yer: number
@@ -266,6 +267,7 @@ export type Database = {
           payment_recipient_name?: string | null
           reservation_active?: boolean
           status?: string
+          store_context?: Json
           street?: string | null
           subtotal_yer: number
           total_yer: number
@@ -290,6 +292,7 @@ export type Database = {
           payment_recipient_name?: string | null
           reservation_active?: boolean
           status?: string
+          store_context?: Json
           street?: string | null
           subtotal_yer?: number
           total_yer?: number
@@ -572,6 +575,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_manage_store_settings: { Args: { _user: string }; Returns: boolean }
       claim_whatsapp_send: { Args: { _id: string }; Returns: boolean }
       compute_commission: {
         Args: { _total_yer: number }
@@ -626,6 +630,7 @@ export type Database = {
         Args: { _approved: boolean; _reason: string; _receipt_id: string }
         Returns: undefined
       }
+      save_store_settings: { Args: { _settings: Json }; Returns: undefined }
       transition_s_als_order: {
         Args: {
           _courier_name: string

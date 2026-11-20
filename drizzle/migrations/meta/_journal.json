@@ -29,6 +29,13 @@
       "when": 1795039271515,
       "tag": "0003_fair_whatsapp_scheduled_retry",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795141828242,
+      "tag": "0004_white_label_store_settings",
+      "breakpoints": true
     }
   ]
 }

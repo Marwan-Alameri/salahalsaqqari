@@ -30,6 +30,10 @@
  */
 
 @theme inline {
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-accent: var(--brand-accent);
+  --font-sans: var(--brand-font);
   --color-guide-navy: var(--guide-navy);
   --color-guide-ink: var(--guide-ink);
   --color-guide-highlight: var(--guide-highlight);
@@ -78,6 +82,10 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 :root {
+  --brand-primary: #15803D;
+  --brand-secondary: #DE1A21;
+  --brand-accent: #FBBD17;
+  --brand-font: Arial;
   /* ألوان دليل الاستخدام والنوافذ الترحيبية */
   --guide-navy: oklch(0.244 0.006 0.6);        /* الأسود الفحمي #231F20 */
   --guide-ink: oklch(1 0 0);                   /* أبيض نقي #FFFFFF */
@@ -175,5 +183,11 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--brand-font), sans-serif;
   }
+}
+
+@media print {
+  .print-hide { display: none !important; }
+  .print-invoice { break-inside: avoid; }
 }

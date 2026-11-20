@@ -1,9 +1,10 @@
+import { resolveSettings, validateSettings } from './store-settings';
 import { STORE } from "@/config/store";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeBankReference } from './payment';
 import { isPlatformRole, protectOrderPhone } from './order-privacy';
-import { invoiceParameters, merchantParameters, sarRateSchema } from './whatsapp-rules';
+import { invoiceParameters, merchantParameters } from './whatsapp-rules';
 
 import { z } from 'zod';
 
@@ -44,25 +45,25 @@ export const createOrder = createServerFn({ method: "POST" })
     // تسجيل إشعارات واتساب (تُرسل عند ربط قناة واتساب)
     const { data: settings, error: settingsError } = await supabaseAdmin
       .from("store_settings")
-      .select("key, value")
-      .in("key", ["merchant_phone", "sar_exchange_rate"]);
+      .select("key, value");
     if (settingsError) throw new Error('تم إنشاء الطلب، لكن تعذر تحميل إعدادات الإشعارات؛ راجع طلباتي');
-    const sarRate = settings?.find(s => s.key === 'sar_exchange_rate')?.value;
-    const merchantPhone = settings?.find((s) => s.key === "merchant_phone")?.value;
+    const config = resolveSettings(settings ?? []);
+    const sarRate = config.exchange_rate;
     const payTitle = data.paymentMethod === 'credit' ? 'الشراء بالآجل المعتمد' : data.paymentMethod === "haseb" ? "حاسب / بنك الكريمي" : "حساب بالريال اليمني / بنك الكريمي";
     const logs = [
       {
         order_id: order.id,
-        template: "s_als_order_invoice",
+        template: config.whatsapp_invoice_template,
         parameters: invoiceParameters(data.customerName, order.invoice_number, total, data.paymentMethod, payTitle, sarRate),
         recipient: data.customerPhone.trim(),
-        body: `فاتورة محلات صلاح السقاري ${order.invoice_number}: ${invoiceParameters(data.customerName, order.invoice_number, total, data.paymentMethod, payTitle, sarRate).join(' | ')}`,
+        body: `فاتورة ${config.store_name_ar} ${order.invoice_number}: ${invoiceParameters(data.customerName, order.invoice_number, total, data.paymentMethod, payTitle, sarRate).join(' | ')}`,
       },
     ];
-    if (merchantPhone) {
+    const merchantPhones = JSON.parse(config.merchant_alert_phones) as string[];
+    for (const merchantPhone of [...new Set(merchantPhones.length ? merchantPhones : [settings?.find(s => s.key === "merchant_phone")?.value].filter((v): v is string => !!v))]) {
       logs.push({
         order_id: order.id,
-        template: "s_als_merchant_order_alert",
+        template: config.whatsapp_merchant_template,
         parameters: merchantParameters(order.invoice_number, data.customerName, total, sarRate),
         recipient: merchantPhone,
         body: `🔔 تنبيه: طلب جديد في المتجر!\n📄 رقم الفاتورة: ${order.invoice_number}\n👤 اسم العميل: ${data.customerName.trim()}\n💰 المبلغ المطلوب: ${total.toLocaleString()} ريال\n📌 حالة الدفع: بانتظار السند\nيرجى مطابقة التحويل مع حسابك البنكي قبل اعتماد الطلب من لوحة التحكم.`,
@@ -121,7 +122,7 @@ export const getMyOrders = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data, error } = await supabase
       .from("orders")
-      .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,status,total_yer,courier_name,courier_phone,created_at,expires_at,payment_destination,payment_recipient_name,order_items(*),payment_receipts(id,reference_number,amount_yer,status,rejection_reason,created_at)")
+      .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,status,total_yer,courier_name,courier_phone,created_at,store_context,expires_at,payment_destination,payment_recipient_name,order_items(*),payment_receipts(id,reference_number,amount_yer,status,rejection_reason,created_at)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -138,7 +139,7 @@ export const getAdminData = createServerFn({ method: "GET" })
     const [{ data: orders, error: oErr }, { data: products, error: pErr }, { data: categories }] = await Promise.all([
       supabase
         .from("orders")
-        .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,status,total_yer,courier_name,courier_phone,created_at,order_items(*),payment_receipts(*),order_financials(*)")
+        .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,status,total_yer,courier_name,courier_phone,created_at,store_context,order_items(*),payment_receipts(*),order_financials(*)")
         .order("created_at", { ascending: false }),
       supabase.from("products").select("*").order("created_at", { ascending: false }),
       supabase.from("categories").select("*").order("sort_order"),
@@ -147,6 +148,7 @@ export const getAdminData = createServerFn({ method: "GET" })
     if (pErr) throw new Error(pErr.message);
 
     let settings: Array<{ key: string; value: string; is_public: boolean }> = [];
+    const { data: settingsOwner } = await supabase.rpc('can_manage_store_settings', { _user: userId });
     let whatsappLogs: Array<{
       id: string;
       template: string;
@@ -180,7 +182,7 @@ export const getAdminData = createServerFn({ method: "GET" })
       ...protectOrderPhone({ ...o, customer_phone: phones?.find(p => p.id === o.id)?.customer_phone ?? null }, role),
       customer_number: customers?.find(c => c.id === o.user_id)?.customer_number ?? null,
     }));
-    return { role, orders: safeOrders, products: products ?? [], categories: categories ?? [], settings, whatsappLogs };
+    return { role, canManageSettings: settingsOwner === true, orders: safeOrders, products: products ?? [], categories: categories ?? [], settings, whatsappLogs };
   });
 
 // تحديث حالة الطلب وإسناد المندوب
@@ -282,25 +284,16 @@ export const deleteProduct = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// تحديث إعدادات المتجر (مالك المنصة فقط)
-export const updateStoreSettings = createServerFn({ method: "POST" })
+// حفظ جميع الإعدادات ذرياً بصلاحيات المستخدم وسياسات المالك
+export const updateStoreSettings = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({ settings: z.array(z.object({ key: z.string().min(1).max(80), value: z.string().max(500) })).max(20) }).parse(input))
+  .inputValidator(input => z.object({ settings: z.array(z.object({ key: z.string(), value: z.string().max(20000) })).max(60) }).parse(input))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const role = await assertRole(supabase, userId, ["platform_owner", "store_owner"]);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    for (const s of data.settings) {
-      if (!['haseb_point_number','haseb_point_name','bank_account_number','account_holder_name','merchant_phone','google_site_verification','opening_hours','sar_exchange_rate'].includes(s.key)) throw new Error('إعداد غير مسموح');
-      if (role === "store_owner" && ["merchant_phone","google_site_verification"].includes(s.key)) throw new Error("Forbidden");
-      if (s.key === 'sar_exchange_rate' && !sarRateSchema.safeParse(s.value).success) throw new Error('سعر الصرف يجب أن يكون رقماً موجباً لا يتجاوز 1000000');
-    }
-    for (const s of data.settings) {
-      const { error } = await supabaseAdmin
-        .from("store_settings")
-        .upsert({ key: s.key, value: s.value.trim(), is_public: s.key !== 'merchant_phone' });
-      if (error) throw new Error(error.message);
-    }
+    const { data: allowed, error: roleError } = await context.supabase.rpc('can_manage_store_settings', { _user: context.userId });
+    if (roleError || allowed !== true) throw new Error('لا تملك صلاحية حفظ إعدادات المتجر');
+    const rows = validateSettings(data.settings);
+    const { error } = await context.supabase.rpc('save_store_settings', { _settings: rows });
+    if (error) throw new Error(`تعذر حفظ الإعدادات: ${error.message}`);
     return { ok: true };
   });
 

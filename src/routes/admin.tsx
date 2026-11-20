@@ -1,3 +1,6 @@
+import { resolveSettings } from '@/lib/store-settings';
+import { StoreSettingsPanel } from '@/components/StoreSettingsPanel';
+import { useStoreSettings, storeSettingsQuery } from '@/hooks/use-store-settings';
 import { STORE } from "@/config/store"; 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -23,17 +26,20 @@ import { UsersPanel } from '@/components/UsersPanel';
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(storeSettingsQuery),
+  head: ({ loaderData }) => {
+    const settings = resolveSettings(Object.entries(loaderData ?? {}).map(([key,value])=>({key,value})));
+    return ({
     meta: [
       { name: 'robots', content: 'noindex, nofollow' },
-      { title: "لوحة التحكم | محلات صلاح السقاري" },
-      { name: "description", content: "لوحة تحكم محلات صلاح السقاري: الطلبات والمخزون والتقارير." },
-      { property: "og:title", content: "لوحة التحكم | محلات صلاح السقاري" },
-      { property: 'og:description', content: 'إدارة الطلبات والسندات والمخزون وإعدادات محلات صلاح السقاري.' },
+      { title: `لوحة التحكم | ${settings.store_name_ar}` },
+      { name: "description", content: `إدارة الطلبات والمخزون وإعدادات ${settings.store_name_ar}` },
+      { property: "og:title", content: `لوحة التحكم | ${settings.store_name_ar}` },
+      { property: 'og:description', content: `إدارة الطلبات والسندات والمخزون وإعدادات ${settings.store_name_ar}` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
-  }),
+  }); },
   component: AdminPage,
 });
 
@@ -95,7 +101,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
                   {new Date(order.created_at).toLocaleString("ar-YE")}
                 </span>
               </div>
-              <span className="bg-[#15803D]/10 text-[#15803D] font-bold px-2 py-1 rounded-full text-[10px]">
+              <span className="bg-brand-primary/10 text-brand-primary font-bold px-2 py-1 rounded-full text-[10px]">
                 {STATUS_LABELS[order.status] ?? order.status}
               </span>
             </div>
@@ -124,7 +130,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
               ))}
               <div className="flex justify-between font-black pt-1 border-t">
                 <span>الإجمالي</span>
-                <span className="text-[#15803D]">{order.total_yer.toLocaleString()} ريال</span>
+                <span className="text-brand-primary">{order.total_yer.toLocaleString()} ريال</span>
               </div>
               {order.order_financials && (
                 <div className="flex justify-between text-[10px] text-gray-400">
@@ -146,7 +152,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
                   <div className="flex gap-2">
                     <button
                       onClick={() => review(receipt.id, "approved")}
-                      className="flex-1 py-1.5 bg-[#15803D] text-white font-bold rounded-lg"
+                      className="flex-1 py-1.5 bg-brand-primary text-white font-bold rounded-lg"
                     >
                       اعتماد السند
                     </button>
@@ -301,7 +307,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
           <span className="text-xs text-emerald-800 font-bold flex items-center justify-between">
             الأصناف الأكثر طلباً {showTop ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </span>
-          <span className="text-lg font-black text-[#15803D]">{topSellers.length} منتجات</span>
+          <span className="text-lg font-black text-brand-primary">{topSellers.length} منتجات</span>
         </button>
         <button onClick={() => setShowStale(!showStale)} className="bg-amber-50 p-3 rounded-2xl border border-amber-100 text-right">
           <span className="text-xs text-amber-800 font-bold flex items-center justify-between">
@@ -316,7 +322,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
           {topSellers.map((p) => (
             <div key={p.id} className="flex justify-between">
               <span>{p.name}</span>
-              <span className="font-bold text-[#15803D]">{p.sales_quantity} مبيعاً</span>
+              <span className="font-bold text-brand-primary">{p.sales_quantity} مبيعاً</span>
             </div>
           ))}
         </div>
@@ -414,7 +420,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
                     <button type="button" className="text-red-600 font-bold px-2" onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i) })}>✕</button>
                   </div>
                 ))}
-                <button type="button" className="px-3 py-1.5 bg-[#15803D]/10 text-[#15803D] font-bold rounded-lg" onClick={() => setForm({ ...form, options: [...form.options, { label: "", priceYer: "" }] })}>+ إضافة وزن / فئة</button>
+                <button type="button" className="px-3 py-1.5 bg-brand-primary/10 text-brand-primary font-bold rounded-lg" onClick={() => setForm({ ...form, options: [...form.options, { label: "", priceYer: "" }] })}>+ إضافة وزن / فئة</button>
               </div>
             )}
           </div>
@@ -426,7 +432,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
             />
             <span>عرض خاص 🎁</span>
           </label>
-          <button type="submit" className="py-2 bg-[#15803D] text-white font-bold rounded-xl hover:bg-emerald-800">
+          <button type="submit" className="py-2 bg-brand-primary text-white font-bold rounded-xl hover:bg-emerald-800">
             {form.id ? "تحديث الصنف" : "إضافة الصنف"}
           </button>
         </form>
@@ -458,7 +464,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
                     options: (Array.isArray(p.price_options) ? (p.price_options as Array<{ label: string; base_price_yer: number }>) : []).map((o) => ({ label: o.label, priceYer: String(o.base_price_yer) })),
                   })
                 }
-                className="px-2.5 py-1.5 bg-[#15803D]/10 text-[#15803D] font-bold rounded-lg"
+                className="px-2.5 py-1.5 bg-brand-primary/10 text-brand-primary font-bold rounded-lg"
               >
                 تعديل
               </button>
@@ -489,6 +495,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
 }
 
 function ReportsTab() {
+  const settings = useStoreSettings();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const { data, refetch, isFetching } = useQuery({
@@ -516,9 +523,9 @@ function ReportsTab() {
     if (!data) return;
     const w = window.open("", "_blank");
     if (!w) { toast.error("اسمح بفتح النوافذ المنبثقة لتنزيل التقرير"); return; }
-    const esc = (v: unknown) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const esc = (v: unknown) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
     const rows = data.rows.map((r) => `<tr><td>${esc(r.invoice_number)}</td><td>${r.total_yer.toLocaleString()}</td><td>${(Number(r.commission_rate) * 100).toFixed(1)}%</td><td>${r.commission_yer.toLocaleString()}</td><td>${r.merchant_net_yer.toLocaleString()}</td><td>${esc(STATUS_LABELS[r.status] ?? r.status)}</td><td>${new Date(r.created_at).toLocaleDateString("ar-YE")}</td></tr>`).join("");
-    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مالي - محلات صلاح السقاري ${new Date().toISOString().slice(0, 10)}</title><style>@page{size:A4;margin:12mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{color:#15803D;margin:0}p{color:#555}.cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;border:1px solid #ddd;border-radius:8px;padding:8px}.card b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#15803D;color:#fff}th,td{border:1px solid #ddd;padding:6px;text-align:right}tr{break-inside:avoid}</style></head><body><h1>التقرير المالي — محلات صلاح السقاري</h1><p>الفترة: ${esc(from || "البداية")} إلى ${esc(to || "اليوم")} — تاريخ الإصدار: ${new Date().toLocaleString("ar-YE")}</p><div class="cards"><div class="card">عدد الفواتير<b>${data.totals.count}</b></div><div class="card">إجمالي المبيعات<b>${data.totals.sales.toLocaleString()} ريال</b></div><div class="card">عائد منصة تكسيب<b>${data.totals.commission.toLocaleString()} ريال</b></div><div class="card">صافي مستحق البقالة<b>${data.totals.merchantNet.toLocaleString()} ريال</b></div></div><table><thead><tr><th>الفاتورة</th><th>الإجمالي</th><th>العمولة</th><th>عائد تكسيب</th><th>صافي البقالة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows || '<tr><td colspan="7">لا توجد فواتير في هذه الفترة</td></tr>'}</tbody></table><p>بدعم وتشغيل منصة تكسيب للحلول الرقمية</p></body></html>`);
+    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مالي - ${esc(settings.store_name_ar)} ${new Date().toISOString().slice(0, 10)}</title><style>@page{size:A4;margin:12mm}body{font-family:${settings.font_family},sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{color:${settings.primary_color};margin:0}p{color:#555}.cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;border:1px solid #ddd;border-radius:8px;padding:8px}.card b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:${settings.primary_color};color:#fff}th,td{border:1px solid #ddd;padding:6px;text-align:right}tr{break-inside:avoid}</style></head><body><h1>التقرير المالي — ${esc(settings.store_name_ar)}</h1><p>الفترة: ${esc(from || "البداية")} إلى ${esc(to || "اليوم")} — تاريخ الإصدار: ${new Date().toLocaleString("ar-YE")}</p><div class="cards"><div class="card">عدد الفواتير<b>${data.totals.count}</b></div><div class="card">إجمالي المبيعات<b>${data.totals.sales.toLocaleString()} ريال</b></div><div class="card">عائد منصة تكسيب<b>${data.totals.commission.toLocaleString()} ريال</b></div><div class="card">صافي مستحق البقالة<b>${data.totals.merchantNet.toLocaleString()} ريال</b></div></div><table><thead><tr><th>الفاتورة</th><th>الإجمالي</th><th>العمولة</th><th>عائد تكسيب</th><th>صافي البقالة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows || '<tr><td colspan="7">لا توجد فواتير في هذه الفترة</td></tr>'}</tbody></table><p>بدعم وتشغيل منصة تكسيب للحلول الرقمية</p></body></html>`);
     w.document.close();
     w.focus();
     setTimeout(() => w.print(), 300);
@@ -535,7 +542,7 @@ function ReportsTab() {
           <span className="block text-gray-500">إلى تاريخ</span>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="p-2 border rounded-xl" />
         </label>
-        <button onClick={() => refetch()} className="py-2 px-4 bg-[#15803D] text-white font-bold rounded-xl">
+        <button onClick={() => refetch()} className="py-2 px-4 bg-brand-primary text-white font-bold rounded-xl">
           {isFetching ? "..." : "تحديث"}
         </button>
         <button onClick={exportCsv} className="py-2 px-4 bg-[#0F2137] text-white font-bold rounded-xl flex items-center gap-1">
@@ -566,7 +573,7 @@ function ReportsTab() {
             </div>
             <div className="bg-white rounded-2xl border p-3">
               <p className="text-gray-400">صافي مستحق البقالة</p>
-              <p className="text-lg font-black text-[#15803D]">{data.totals.merchantNet.toLocaleString()}</p>
+              <p className="text-lg font-black text-brand-primary">{data.totals.merchantNet.toLocaleString()}</p>
             </div>
           </div>
 
@@ -590,7 +597,7 @@ function ReportsTab() {
                     <td className="p-2">{r.total_yer.toLocaleString()}</td>
                     <td className="p-2">{(Number(r.commission_rate) * 100).toFixed(1)}%</td>
                     <td className="p-2 text-[#F97316] font-bold">{r.commission_yer.toLocaleString()}</td>
-                    <td className="p-2 text-[#15803D] font-bold">{r.merchant_net_yer.toLocaleString()}</td>
+                    <td className="p-2 text-brand-primary font-bold">{r.merchant_net_yer.toLocaleString()}</td>
                     <td className="p-2">{STATUS_LABELS[r.status] ?? r.status}</td>
                     <td className="p-2">{new Date(r.created_at).toLocaleDateString("ar-YE")}</td>
                   </tr>
@@ -600,54 +607,6 @@ function ReportsTab() {
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function SettingsTab({ settings, refresh, platform }: { settings: AdminData["settings"]; refresh: () => void; platform: boolean }) {
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    ({ sar_exchange_rate: '535', ...Object.fromEntries(settings.map((s) => [s.key, s.value])) }),
-  );
-
-  const fields = [
-    { key: "haseb_point_number", label: "رقم نقطة حاسب" },
-    { key: 'haseb_point_name', label: 'اسم نقطة حاسب' },
-    { key: "bank_account_number", label: "رقم الحساب البنكي (بنك الكريمي)" },
-    { key: "account_holder_name", label: "اسم صاحب الحساب" },
-    { key: 'sar_exchange_rate', label: 'سعر صرف الريال السعودي مقابل اليمني' },
-    { key: "merchant_phone", label: "هاتف التاجر (لإشعارات البوت فقط — لا يظهر للعملاء)" },
-    { key: 'google_site_verification', label: 'رمز تحقق Google Search Console' },
-    { key: 'opening_hours', label: 'مواعيد العمل المعتمدة (مثال: Sa-Th 08:00-22:00)' },
-  ].filter(f=>platform || !['merchant_phone','google_site_verification'].includes(f.key));
-
-  const save = async () => {
-    try {
-      await updateStoreSettings({ data: { settings: fields.map((f) => ({ key: f.key, value: values[f.key] ?? "" })) } });
-      toast.success("تم حفظ الإعدادات");
-      refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "تعذر الحفظ");
-    }
-  };
-
-  return (
-    <div className="bg-white rounded-2xl border p-4 space-y-3 text-xs max-w-md">
-      {fields.map((f) => (
-        <label key={f.key} className="block space-y-1">
-          <span className="text-gray-500 font-bold">{f.label}</span>
-          <input
-            type={f.key === 'sar_exchange_rate' ? 'number' : 'text'}
-            min={f.key === 'sar_exchange_rate' ? '0.001' : undefined}
-            step={f.key === 'sar_exchange_rate' ? 'any' : undefined}
-            value={values[f.key] ?? ""}
-            onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
-            className="w-full p-2 border rounded-xl"
-          />
-        </label>
-      ))}
-      <Button onClick={save} className="w-full">
-        حفظ الإعدادات
-      </Button>
     </div>
   );
 }
@@ -683,6 +642,7 @@ function WhatsappTab({ logs }: { logs: AdminData["whatsappLogs"] }) {
 }
 
 function AdminPage() {
+  const settings = useStoreSettings();
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [authOpen, setAuthOpen] = useState(false);
@@ -715,10 +675,10 @@ function AdminPage() {
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4" dir="rtl">
         <div className="bg-white rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
           <p className="font-bold text-gray-700 text-sm">لوحة التحكم تتطلب تسجيل الدخول</p>
-          <button onClick={() => setAuthOpen(true)} className="w-full py-2.5 bg-[#15803D] text-white font-bold rounded-xl text-xs">
+          <button onClick={() => setAuthOpen(true)} className="w-full py-2.5 bg-brand-primary text-white font-bold rounded-xl text-xs">
             تسجيل الدخول
           </button>
-          <Link to="/" className="block text-[#15803D] text-xs font-bold">
+          <Link to="/" className="block text-brand-primary text-xs font-bold">
             العودة للمتجر
           </Link>
         </div>
@@ -732,7 +692,7 @@ function AdminPage() {
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4" dir="rtl">
         <div className="bg-white rounded-3xl p-6 text-center space-y-3 shadow-md max-w-xs w-full">
           <p className="font-bold text-gray-700 text-sm">هذا الحساب لا يملك صلاحية لوحة التحكم</p>
-          <Link to="/" className="block text-[#15803D] text-xs font-bold">
+          <Link to="/" className="block text-brand-primary text-xs font-bold">
             العودة للمتجر
           </Link>
         </div>
@@ -744,11 +704,11 @@ function AdminPage() {
   const storeOwner = isOwner || data?.role === 'store_owner';
   const tabs = [
     { id: "orders", label: "الطلبات" },
-    ...(storeOwner ? [{ id: "products", label: "المنتجات والمخزون" },{id:'credit',label:'حسابات الآجل'}, ...(!isOwner?[{id:'reports',label:'مبيعات المتجر'},{id:'settings',label:'إعدادات الدفع'}]:[])] : []),
+    ...(storeOwner ? [{ id: "products", label: "المنتجات والمخزون" },{id:'credit',label:'حسابات الآجل'}, ...(!isOwner?[{id:'reports',label:'مبيعات المتجر'},...(data?.canManageSettings?[{id:'settings',label:'إعدادات المتجر'}]:[])]:[])] : []),
     ...(isOwner
       ? [
           { id: "reports", label: "التقارير المالية" },
-          { id: "settings", label: "الإعدادات" },
+          ...(data?.canManageSettings ? [{ id: 'settings', label: 'الإعدادات' }] : []),
           { id: "whatsapp", label: "سجل واتساب" },
           { id: "users", label: "المستخدمون والصلاحيات" },
         ]
@@ -757,15 +717,15 @@ function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-10" dir="rtl">
-      <header className="bg-white border-b border-[#15803D]/10 sticky top-0 z-40">
+      <header className="bg-white border-b border-brand-primary/10 sticky top-0 z-40">
         <div className="max-w-md mx-auto md:max-w-5xl px-4 py-3 flex items-center justify-between">
           <div>
-            <h1 className="font-black text-[#15803D]">لوحة تحكم محلات صلاح السقاري</h1>
+            <h1 className="font-black text-brand-primary">لوحة تحكم {settings.store_name_ar}</h1>
             <p className="text-[10px] text-gray-400">
               {isOwner ? "مالك المنصة (تكسيب) — وصول كامل" : storeOwner ? 'مالك المتجر — إدارة المتجر' : 'مدير تشغيلي — تجهيز وشحن الطلبات'}
             </p>
           </div>
-          <Link to="/" className="text-xs font-bold text-[#15803D] flex items-center gap-1">
+          <Link to="/" className="text-xs font-bold text-brand-primary flex items-center gap-1">
             <ArrowRight className="w-4 h-4" />
             المتجر
           </Link>
@@ -776,7 +736,7 @@ function AdminPage() {
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap ${
-                tab === t.id ? "bg-[#15803D] text-white" : "bg-gray-100 text-gray-600"
+                tab === t.id ? "bg-brand-primary text-white" : "bg-gray-100 text-gray-600"
               }`}
             >
               {t.label}
@@ -790,7 +750,7 @@ function AdminPage() {
         {data && tab === "orders" && <OrdersTab orders={data.orders} role={data.role} refresh={refresh} />}
         {data && tab === "products" && <ProductsTab products={data.products} categories={data.categories} refresh={refresh} />}
         {data && storeOwner && tab === "reports" && <ReportsTab />}
-        {data && storeOwner && tab === "settings" && <SettingsTab settings={data.settings} refresh={refresh} platform={isOwner}/>}
+        {data && data.canManageSettings && tab === "settings" && <StoreSettingsPanel rows={data.settings} onSaved={refresh}/>}
         {data && isOwner && tab === "whatsapp" && <WhatsappTab logs={data.whatsappLogs} />}
         {data && isOwner && tab === 'users' && <UsersPanel />}
         {data && storeOwner && tab === 'credit' && <CreditPanel role={data.role}/>}
