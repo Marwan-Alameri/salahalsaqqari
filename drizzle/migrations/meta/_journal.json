@@ -50,6 +50,20 @@
       "when": 1795149757414,
       "tag": "0006_guard_sar_product_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795150218040,
+      "tag": "0007_dynamic_commission_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795150471489,
+      "tag": "0008_protect_commission_breakdown",
+      "breakpoints": true
     }
   ]
 }

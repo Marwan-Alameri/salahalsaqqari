@@ -144,6 +144,7 @@ export type Database = {
           created_at: string
           merchant_net_yer: number
           order_id: string
+          pricing_breakdown: Json
           total_yer: number
         }
         Insert: {
@@ -153,6 +154,7 @@ export type Database = {
           created_at?: string
           merchant_net_yer: number
           order_id: string
+          pricing_breakdown?: Json
           total_yer: number
         }
         Update: {
@@ -162,6 +164,7 @@ export type Database = {
           created_at?: string
           merchant_net_yer?: number
           order_id?: string
+          pricing_breakdown?: Json
           total_yer?: number
         }
         Relationships: [
@@ -589,6 +592,10 @@ export type Database = {
     Functions: {
       can_manage_store_settings: { Args: { _user: string }; Returns: boolean }
       claim_whatsapp_send: { Args: { _id: string }; Returns: boolean }
+      commission_percentage: {
+        Args: { _base: number; _credit: boolean; _mode: string }
+        Returns: number
+      }
       compute_commission: {
         Args: { _total_yer: number }
         Returns: {

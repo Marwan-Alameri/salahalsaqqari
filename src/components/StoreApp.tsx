@@ -1,4 +1,5 @@
-import { enabledModes, productMatches, productPriceYer, optionStockUnits, type SalesMode, type PriceOption } from '@/lib/product-rules';
+import { enabledModes, productMatches, productBaseYer, optionStockUnits, type SalesMode, type PriceOption } from '@/lib/product-rules';
+import { commissionQuote, commissionRate } from '@/lib/commission-rules';
 import { useStoreSettings } from '@/hooks/use-store-settings';
 import { formatStoreAmount } from '@/lib/store-settings';
 import { STORE } from "@/config/store";
@@ -59,7 +60,7 @@ export default function StoreApp() {
   const modes = enabledModes(settings);
   const activeMode = modes.includes(mode) ? mode : modes[0];
   const rate = Number(settings.exchange_rate);
-  const itemPrice = (i: {product:Product;option?:number | undefined}) => productPriceYer(i.product,rate,i.option);
+  const itemPrice = (i: {product:Product;option?:number | undefined}) => { const base=productBaseYer(i.product,rate,i.option); return base+Math.round(base*commissionRate(i.product.sales_mode,base,false,settings)); };
   const productAmount = (p:Product, option?:number) => p.pricing_currency==='SAR'
     ? sarView==='YER' ? `${itemPrice({product:p,option}).toLocaleString('ar-YE')} ر.ي` : `${(itemPrice({product:p,option})/rate).toLocaleString('ar-YE',{maximumFractionDigits:2})} ر.س${settings.sar_show_yer==='true'?` / ${itemPrice({product:p,option}).toLocaleString('ar-YE')} ر.ي`:''}`
     : amount(itemPrice({product:p,option}));
@@ -149,7 +150,8 @@ export default function StoreApp() {
     [products, selectedCategory, searchQuery, activeMode, settings.sar_sales_enabled],
   );
 
-  const totalYER = useMemo(() => cart.reduce((sum, i) => sum + Math.round(itemPrice(i) * i.quantity), 0), [cart, rate]);
+  const cartQuote = useMemo(() => commissionQuote(cart.map(i=>({mode:i.product.sales_mode,baseYer:Math.round(productBaseYer(i.product,rate,i.option)*i.quantity)})),paymentMethod==='credit',settings),[cart,rate,paymentMethod,settings]);
+  const totalYER = cartQuote.total;
   const cartCount = cart.reduce((a, c) => a + c.quantity, 0);
 
   // السلة الذكية: لا تنبثق إجبارياً، فقط يزيد العداد
@@ -536,12 +538,12 @@ export default function StoreApp() {
                 <div className="text-center py-12 text-muted-foreground">السلة فارغة حالياً</div>
               ) : (
                 <>
-                  {cart.map((item) => (
+                  {cart.map((item, index) => (
                     <div key={itemKey(item.product.id, item.option)} className="bg-muted p-2.5 rounded-xl flex items-center justify-between border">
                       <div>
                         <h4 className="font-bold text-foreground">{item.product.name}{item.option !== undefined && ` (${item.product.price_options?.[item.option]?.label})`}</h4>
                         <span className="text-[10px] text-muted-foreground">
-                          {item.quantity} × {productAmount(item.product,item.option)}
+                          {item.quantity} — {amount(cartQuote.items[index]?.total ?? 0)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 bg-card px-2 py-1 rounded-lg border">

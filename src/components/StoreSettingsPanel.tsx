@@ -9,6 +9,7 @@ import { resolveSettings, validateSettings, PUBLIC_SETTING_KEYS, type SettingKey
 import { updateStoreSettings } from '@/lib/store.functions';
 
 const sections: Array<{ title: string; fields: Array<[SettingKey, string]> }> = [
+  { title: 'عمولات منصة تكسيب', fields: [['wholesale_commission_threshold','حد الجملة بالريال اليمني (قبل العمولة)'],['wholesale_commission_low','عمولة الجملة دون الحد (%)'],['wholesale_commission_high','عمولة الجملة عند الحد أو أكثر (%)'],['wholesale_credit_extra','العمولة الإضافية للجملة الآجلة (%)'],['retail_commission','عمولة التجزئة النقدية والآجلة (%)']] },
   { title: 'أنماط البيع', fields: [['wholesale_enabled', 'تفعيل البيع بالجملة'], ['retail_enabled', 'تفعيل البيع بالتجزئة']] },
   { title: 'الهوية والصور الإرشادية', fields: [['store_name_ar','اسم المتجر بالعربية'],['store_name_en','اسم المتجر بالإنجليزية'],['store_description','وصف المتجر'],['logo_url','رابط الشعار'],['site_url','رابط الموقع'],['invoice_prefix','بادئة الفواتير الجديدة'],['reservation_minutes','مهلة حجز الطلب بالدقائق'],['banner_url','رابط صورة الترحيب'],['welcome_note','رسالة الترحيب'],['support_note','رسالة الدعم']] },
   { title: 'الألوان والخط', fields: [['primary_color','اللون الرئيسي'],['secondary_color','اللون الثانوي'],['accent_color','لون التمييز'],['font_family','الخط']] },
@@ -43,7 +44,7 @@ export function StoreSettingsPanel({ rows, onSaved }: { rows: Array<{ key: strin
           {key.endsWith('_enabled') || key.startsWith('show_') ? <input type="checkbox" checked={values[key]==='true'} onChange={e=>change(key,String(e.target.checked))} className="size-5 accent-brand-primary" />
             : key==='primary_currency' || key==='font_family' ? <select className="h-10 rounded-md border border-input bg-background px-3" value={values[key]} onChange={e=>change(key,e.target.value)}>{(key==='font_family'?['Arial','Tahoma','Georgia','system-ui']:['YER','SAR']).map(option=><option key={option}>{option}</option>)}</select>
             : key==='branches' || key==='merchant_alert_phones' || key==='store_description' ? <textarea className="border border-input bg-background rounded-md p-3" rows={3} value={values[key]} onChange={e=>change(key,e.target.value)} />
-            : <Input dir={key==='invoice_prefix' || key.includes('phone') || key.includes('account') && key!=='account_holder_name' || key.includes('url') ? 'ltr' : undefined} type={key.endsWith('_color')?'color':['exchange_rate','reservation_minutes'].includes(key)?'number':'text'} value={values[key]} onChange={e=>change(key,e.target.value)} />}
+            : <Input dir={key==='invoice_prefix' || key.includes('phone') || key.includes('account') && key!=='account_holder_name' || key.includes('url') ? 'ltr' : undefined} step="any" type={key.endsWith('_color')?'color':key.includes('commission') || key==='wholesale_credit_extra' || ['exchange_rate','reservation_minutes'].includes(key)?'number':'text'} value={values[key]} onChange={e=>change(key,e.target.value)} />}
         </label>)}
       </div>
       {section.title==='الهوية والصور الإرشادية' && <div className="grid sm:grid-cols-2 gap-4 mt-4">{guides.map((url,i)=><label key={i} className="grid gap-2"><span>صورة السداد {i+1}</span><Input value={url} onChange={e=>change('guide_images',JSON.stringify(guides.map((v,index)=>index===i?e.target.value:v)))} /></label>)}</div>}

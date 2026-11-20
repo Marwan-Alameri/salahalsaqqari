@@ -1,0 +1,21 @@
+import { describe, it, expect } from 'vitest';
+import { commissionQuote, commissionRate, COMMISSION_DEFAULTS, matchesReport, reportSlice } from '../lib/commission-rules';
+import { validateSettings } from '../lib/store-settings';
+describe('negotiated commission rules', () => {
+  it('charges wholesale 1% below 100000 YER', () => expect(commissionRate('wholesale',99999,false)).toBe(0.01));
+  it('charges wholesale 0.5% at 100000 YER', () => expect(commissionRate('wholesale',100000,false)).toBe(0.005));
+  it('charges wholesale 0.5% above threshold', () => expect(commissionRate('wholesale',100001,false)).toBe(0.005));
+  it('adds 0.5% for wholesale credit below threshold', () => expect(commissionRate('wholesale',99999,true)).toBe(0.015));
+  it('adds 0.5% for wholesale credit above threshold', () => expect(commissionRate('wholesale',100000,true)).toBe(0.01));
+  it.each([true,false])('retail stays 1%% with credit=%s', credit => expect(commissionRate('retail',100000,credit)).toBe(0.01));
+  it('converts SAR to YER before threshold comparison', () => expect(commissionQuote([{mode:'wholesale',baseYer:200*535}],false).commission).toBe(535));
+  it('updates rates and threshold from settings', () => expect(commissionRate('wholesale',50000,true,{...COMMISSION_DEFAULTS,wholesale_commission_threshold:'50000',wholesale_commission_high:'2',wholesale_credit_extra:'1'})).toBe(0.03));
+  it('uses aggregate wholesale base and independent retail rate', () => expect(commissionQuote([{mode:'wholesale',baseYer:60000},{mode:'wholesale',baseYer:40000},{mode:'retail',baseYer:1000}],false).total).toBe(101510));
+  it('does not mutate prior quotes when settings change', () => { const old = commissionQuote([{mode:'retail',baseYer:1000}],false); commissionQuote([{mode:'retail',baseYer:1000}],false,{...COMMISSION_DEFAULTS,retail_commission:'5'}); expect(old.total).toBe(1010); });
+  it('excludes unapproved financials',()=>expect(reportSlice([{mode:'retail',currency:'YER',exchange_rate:535,base_yer:1000,total_yer:1010,commission_yer:10,commission_rate:0.01}],'retail',false)).toBeNull());
+  it('uses historical exchange rate for SAR report totals and fees',()=>expect(reportSlice([{mode:'wholesale',currency:'SAR',exchange_rate:535,base_yer:107000,total_yer:107535,commission_yer:535,commission_rate:0.005}],'wholesale_sar',true)).toEqual({total_yer:201,commission_yer:1,merchant_net_yer:200,commission_rate:0.005}));
+  it('keeps YER reports in YER',()=>expect(reportSlice([{mode:'wholesale',currency:'YER',exchange_rate:535,base_yer:100000,total_yer:100500,commission_yer:500,commission_rate:0.005}],'wholesale_yer',true)?.total_yer).toBe(100500));
+  it('rejects negative negotiated rates',()=>expect(()=>validateSettings([{key:'retail_commission',value:'-1'}])).toThrow());
+  it('rejects a zero wholesale threshold',()=>expect(()=>validateSettings([{key:'wholesale_commission_threshold',value:'0'}])).toThrow());
+  it.each([['wholesale_yer','wholesale','YER'],['wholesale_sar','wholesale','SAR'],['retail','retail','YER']] as const)('filters %s only', (view,mode,currency) => { expect(matchesReport(view,mode,currency)).toBe(true); expect(matchesReport(view,mode==='retail'?'wholesale':'retail',currency)).toBe(false); });
+});

@@ -1,5 +1,9 @@
 # Requested work
 
+- [x] Add configurable wholesale threshold/rates and retail commission with immutable per-line financial snapshots; rollback-only SAR/credit/ledger and historical preservation checks passed.
+- [x] Add approved financial report filters and Arabic downloadable PDFs, including combined and individual credit statements; corrected Arabic word/number order during five-page visual PDF inspection.
+- [x] Verify commission boundaries, saved/reloaded/restored settings, four authenticated downloads and mobile layout; 74 tests passed. Populated live report/customer-account flows remain unavailable because no approved sales or credit accounts exist; multipage PDF formatting checked with local-only sample rows, without creating live business records.
+
 - [x] Add store wholesale/retail switches, product unit options, reliable edit navigation, category grouping and name search; saved/reloaded switches and both modes checked.
 - [x] Add owner-only Saudi-riyal page and SAR-source product conversion with server-derived YER checkout; all 19 existing products remain retail/YER, historical totals unchanged.
 - [x] Verify pricing, filtering, owner page and signed-out denial; 55 regression tests and rollback-only transactional conversion/stock tests pass. Real SAR-product purchase through the UI remains unexercised because no SAR products exist; no customer checkout or WhatsApp send was created.

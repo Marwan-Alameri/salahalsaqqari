@@ -1,3 +1,5 @@
+import { PdfDownloadButton } from '@/components/PdfDownloadButton';
+import { REPORT_LABELS, type ReportView } from '@/lib/commission-rules';
 import { unitChoices, type SalesMode, type PricingCurrency } from '@/lib/product-rules';
 import { resolveSettings } from '@/lib/store-settings';
 import { StoreSettingsPanel } from '@/components/StoreSettingsPanel';
@@ -515,11 +517,12 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
 
 function ReportsTab() {
   const settings = useStoreSettings();
+  const [view, setView] = useState<ReportView>("retail");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const { data, refetch, isFetching } = useQuery({
-    queryKey: ["financial-report", from, to],
-    queryFn: () => getFinancialReport({ data: { from: from || undefined, to: to || undefined } }),
+    queryKey: ["financial-report", from, to, view],
+    queryFn: () => getFinancialReport({ data: { from: from || undefined, to: to || undefined, view } }),
   });
 
   const exportCsv = () => {
@@ -528,7 +531,7 @@ function ReportsTab() {
     const rows = data.rows
       .map(
         (r) =>
-          `${r.invoice_number},${r.total_yer},${(Number(r.commission_rate) * 100).toFixed(1)}%,${r.commission_yer},${r.merchant_net_yer},${STATUS_LABELS[r.status] ?? r.status},${new Date(r.created_at).toLocaleDateString("ar-YE")}`,
+          `${r.invoice_number},${r.total_yer},${(Number(r.commission_rate) * 100).toLocaleString("ar-YE",{maximumFractionDigits:3})}%,${r.commission_yer},${r.merchant_net_yer},${STATUS_LABELS[r.status] ?? r.status},${new Date(r.created_at).toLocaleDateString("ar-YE")}`,
       )
       .join("\n");
     const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8" });
@@ -538,27 +541,20 @@ function ReportsTab() {
     a.click();
   };
 
-  const exportPdf = () => {
-    if (!data) return;
-    const w = window.open("", "_blank");
-    if (!w) { toast.error("اسمح بفتح النوافذ المنبثقة لتنزيل التقرير"); return; }
-    const esc = (v: unknown) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
-    const theme = getComputedStyle(document.querySelector(".takseeb-theme") ?? document.documentElement);
-    const reportPrimary = theme.getPropertyValue("--primary");
-    const reportInk = theme.getPropertyValue("--foreground");
-    const reportMuted = theme.getPropertyValue("--muted-foreground");
-    const reportBorder = theme.getPropertyValue("--border");
-    const reportPaper = theme.getPropertyValue("--primary-foreground");
-    const rows = data.rows.map((r) => `<tr><td>${esc(r.invoice_number)}</td><td>${r.total_yer.toLocaleString()}</td><td>${(Number(r.commission_rate) * 100).toFixed(1)}%</td><td>${r.commission_yer.toLocaleString()}</td><td>${r.merchant_net_yer.toLocaleString()}</td><td>${esc(STATUS_LABELS[r.status] ?? r.status)}</td><td>${new Date(r.created_at).toLocaleDateString("ar-YE")}</td></tr>`).join("");
-    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مالي - ${esc(settings.store_name_ar)} ${new Date().toISOString().slice(0, 10)}</title><style>@page{size:A4;margin:12mm}body{font-family:'IBM Plex Sans Arabic',sans-serif;color:${reportInk};-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{color:${reportPrimary};margin:0}p{color:${reportMuted}}.cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;border:1px solid ${reportBorder};border-radius:8px;padding:8px}.card b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:${reportPrimary};color:${reportPaper}}th,td{border:1px solid ${reportBorder};padding:6px;text-align:right}tr{break-inside:avoid}</style></head><body><h1>التقرير المالي — ${esc(settings.store_name_ar)}</h1><p>الفترة: ${esc(from || "البداية")} إلى ${esc(to || "اليوم")} — تاريخ الإصدار: ${new Date().toLocaleString("ar-YE")}</p><div class="cards"><div class="card">عدد الفواتير<b>${data.totals.count}</b></div><div class="card">إجمالي المبيعات<b>${data.totals.sales.toLocaleString()} ريال</b></div><div class="card">عائد منصة تكسيب<b>${data.totals.commission.toLocaleString()} ريال</b></div><div class="card">صافي مستحق البقالة<b>${data.totals.merchantNet.toLocaleString()} ريال</b></div></div><table><thead><tr><th>الفاتورة</th><th>الإجمالي</th><th>العمولة</th><th>عائد تكسيب</th><th>صافي البقالة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows || '<tr><td colspan="7">لا توجد فواتير في هذه الفترة</td></tr>'}</tbody></table><p>بدعم وتشغيل منصة تكسيب للحلول الرقمية</p></body></html>`);
-    w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 300);
-  };
+  const money = (value: number) => value.toLocaleString('ar-YE',{maximumFractionDigits:2});
+  const currency = data?.currency === 'SAR' ? 'ر.س' : 'ر.ي';
+  const pdfReport = useMemo(() => data ? {
+    title: `التقرير المالي — ${settings.store_name_ar}`,
+    subtitle: `${REPORT_LABELS[view]} — ${currency} — ${from || 'البداية'} / ${to || 'اليوم'}`,
+    summary: [`عدد الفواتير: ${data.totals.count}`,`إجمالي المبيعات: ${money(data.totals.sales)} ${currency}`,`عائد تكسيب: ${money(data.totals.commission)} ${currency}`,`صافي المتجر: ${money(data.totals.merchantNet)} ${currency}`],
+    headers: ['الفاتورة','الإجمالي','العمولة %','عائد تكسيب','صافي المتجر','الحالة','التاريخ'],
+    rows: data.rows.map(r=>[r.invoice_number,money(r.total_yer),money(r.commission_rate*100)+'%',money(r.commission_yer),money(r.merchant_net_yer),STATUS_LABELS[r.status]??r.status,new Date(r.created_at).toLocaleDateString('ar-YE')]),
+  } : undefined,[data,settings.store_name_ar,view,from,to,currency]);
 
   return (
     <div className="takseeb-theme space-y-4 text-xs" dir="rtl">
-      <div className="bg-card rounded-lg border p-4 flex flex-wrap items-end gap-2">
+      <div role="group" aria-label="نوع التقرير" className="flex flex-wrap gap-2">{(Object.keys(REPORT_LABELS) as ReportView[]).map(v=><Button key={v} variant={view===v?'default':'outline'} aria-pressed={view===v} onClick={()=>setView(v)}>{REPORT_LABELS[v]}</Button>)}</div>
+      <div className="border-b border-border pb-4 flex flex-wrap items-end gap-2">
         <label className="space-y-1">
           <span className="block text-muted-foreground">من تاريخ</span>
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="p-2 border rounded-lg" />
@@ -573,9 +569,7 @@ function ReportsTab() {
         <Button variant="unstyled" onClick={exportCsv} className="py-2 px-4 bg-brand-dark text-primary-foreground font-bold rounded-lg flex items-center gap-1">
           <Download className="w-3.5 h-3.5" /> Excel / CSV
         </Button>
-        <Button variant="unstyled" onClick={exportPdf} className="py-2 px-4 bg-primary text-primary-foreground font-bold rounded-lg flex items-center gap-1">
-          <Download className="w-3.5 h-3.5" /> تنزيل PDF
-        </Button>
+        <PdfDownloadButton report={pdfReport} filename={`financial-${view}-${from||'all'}-${to||'today'}.pdf`}/>
         <Button variant="unstyled" onClick={() => window.print()} className="py-2 px-4 bg-muted text-foreground font-bold rounded-lg flex items-center gap-1">
           <Printer className="w-3.5 h-3.5" /> طباعة
         </Button>
@@ -590,15 +584,15 @@ function ReportsTab() {
             </div>
             <div className="bg-card rounded-lg border p-3">
               <p className="text-muted-foreground">إجمالي المبيعات</p>
-              <p className="text-lg font-black text-foreground">{data.totals.sales.toLocaleString()}</p>
+              <p className="text-lg font-black text-foreground">{money(data.totals.sales)} {currency}</p>
             </div>
             <div className="bg-card rounded-lg border p-3">
               <p className="text-muted-foreground">عائد منصة تكسيب</p>
-              <p className="text-lg font-black text-primary">{data.totals.commission.toLocaleString()}</p>
+              <p className="text-lg font-black text-primary">{money(data.totals.commission)} {currency}</p>
             </div>
             <div className="bg-card rounded-lg border p-3">
               <p className="text-muted-foreground">صافي مستحق البقالة</p>
-              <p className="text-lg font-black text-brand-primary">{data.totals.merchantNet.toLocaleString()}</p>
+              <p className="text-lg font-black text-brand-primary">{money(data.totals.merchantNet)} {currency}</p>
             </div>
           </div>
 
@@ -619,10 +613,10 @@ function ReportsTab() {
                 {data.rows.map((r) => (
                   <tr key={r.invoice_number} className="border-t">
                     <td className="p-2 font-bold">{r.invoice_number}</td>
-                    <td className="p-2">{r.total_yer.toLocaleString()}</td>
-                    <td className="p-2">{(Number(r.commission_rate) * 100).toFixed(1)}%</td>
-                    <td className="p-2 text-primary font-bold">{r.commission_yer.toLocaleString()}</td>
-                    <td className="p-2 text-brand-primary font-bold">{r.merchant_net_yer.toLocaleString()}</td>
+                    <td className="p-2">{money(r.total_yer)} {currency}</td>
+                    <td className="p-2">{(Number(r.commission_rate) * 100).toLocaleString("ar-YE",{maximumFractionDigits:3})}%</td>
+                    <td className="p-2 text-primary font-bold">{money(r.commission_yer)} {currency}</td>
+                    <td className="p-2 text-brand-primary font-bold">{money(r.merchant_net_yer)} {currency}</td>
                     <td className="p-2">{STATUS_LABELS[r.status] ?? r.status}</td>
                     <td className="p-2">{new Date(r.created_at).toLocaleDateString("ar-YE")}</td>
                   </tr>

@@ -31,6 +31,9 @@ use the editor.
 
 ## Architecture
 
+- New checkout commissions use saved rates on base YER totals and immutable per-line currency/rate snapshots; reports never reprice history.
+- Arabic PDFs use browser-shaped text images in pdfmake with a licensed font and prepared blobs; this preserves RTL numbers and mobile download activation.
+
 - Scope dual identity through semantic CSS variables on designated panels and portal roots; storefront colors are fixed independently of stored white-label colors so existing records remain untouched.
 - Bank receipt examples use nullable owned-asset slots, never empty image URLs; navigation screenshots are not presented as valid payment receipts.
 - Product sales modes and source currency are additive; SAR wholesale prices convert at checkout under stock locks, explicit unit factors override legacy price-ratio stock, and the SAR page verifies exact owner roles server-side.

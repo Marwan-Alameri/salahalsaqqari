@@ -1,4 +1,5 @@
 import { productSaleSchema, canManageSar } from './product-rules';
+import { reportSlice } from './commission-rules';
 import { resolveSettings, validateSettings } from './store-settings';
 import { STORE } from "@/config/store";
 import { createServerFn } from "@tanstack/react-start";
@@ -295,7 +296,7 @@ export const deleteProduct = createServerFn({ method: "POST" })
 // حفظ جميع الإعدادات ذرياً بصلاحيات المستخدم وسياسات المالك
 export const updateStoreSettings = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({ settings: z.array(z.object({ key: z.string(), value: z.string().max(20000) })).max(60) }).parse(input))
+  .inputValidator(input => z.object({ settings: z.array(z.object({ key: z.string(), value: z.string().max(20000) })).max(80) }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: allowed, error: roleError } = await context.supabase.rpc('can_manage_store_settings', { _user: context.userId });
     if (roleError || allowed !== true) throw new Error('لا تملك صلاحية حفظ إعدادات المتجر');
@@ -308,21 +309,30 @@ export const updateStoreSettings = createServerFn({ method: 'POST' })
 // التقارير المالية والعمولات (مالك المنصة فقط)
 export const getFinancialReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { from?: string | undefined; to?: string | undefined }) => input)
+  .inputValidator(input => z.object({ from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), view:z.enum(['wholesale_yer','wholesale_sar','retail']).default('retail') }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertRole(supabase, userId, ["platform_owner", "store_owner"]);
 
     let query = supabase
       .from("orders")
-      .select("invoice_number, total_yer, status, created_at, order_financials(*)")
+      .select("invoice_number, total_yer, status, created_at, store_context, order_financials(*)")
       .order("created_at", { ascending: false });
     if (data.from) query = query.gte("created_at", data.from);
-    if (data.to) query = query.lte("created_at", data.to);
+    if (data.to) query = query.lt("created_at", new Date(new Date(`${data.to}T00:00:00Z`).getTime()+86400000).toISOString());
 
     const { data: result, error } = await query;
-    const rows = (result ?? []).map(r => ({ ...r, commission_rate:r.order_financials?.commission_rate ?? 0, commission_yer:r.order_financials?.commission_earned_at ? r.order_financials.commission_yer : 0, merchant_net_yer:r.order_financials?.merchant_net_yer ?? 0 }));
     if (error) throw new Error(error.message);
+    const lineSchema = z.object({ mode:z.string(), currency:z.string(), exchange_rate:z.number().positive(), base_yer:z.number(), total_yer:z.number(), commission_yer:z.number(), commission_rate:z.number() });
+    const rows = (result ?? []).flatMap(r => {
+      const f=r.order_financials;
+      if(!f?.commission_earned_at) return [];
+      const parsed=z.array(lineSchema).safeParse(f.pricing_breakdown);
+      // Pre-feature orders were retail/YER; never infer history from today's products or settings.
+      const lines=parsed.success && parsed.data.length ? parsed.data : [{mode:'retail',currency:'YER',exchange_rate:535,base_yer:f.merchant_net_yer,total_yer:f.total_yer,commission_yer:f.commission_yer,commission_rate:Number(f.commission_rate)}];
+      const slice=reportSlice(lines,data.view,true);
+      return slice?[{...r,...slice}]:[];
+    });
 
     const totals = (rows ?? []).reduce(
       (acc, r) => ({
@@ -334,7 +344,7 @@ export const getFinancialReport = createServerFn({ method: "POST" })
       { sales: 0, commission: 0, merchantNet: 0, count: 0 },
     );
 
-    return { rows: rows ?? [], totals };
+    return { rows, totals, currency: data.view==='wholesale_sar'?'SAR':'YER' };
   });
 
 export const manageCredit = createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
