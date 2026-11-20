@@ -9,6 +9,7 @@ import { resolveSettings, validateSettings, PUBLIC_SETTING_KEYS, type SettingKey
 import { updateStoreSettings } from '@/lib/store.functions';
 
 const sections: Array<{ title: string; fields: Array<[SettingKey, string]> }> = [
+  { title: 'أنماط البيع', fields: [['wholesale_enabled', 'تفعيل البيع بالجملة'], ['retail_enabled', 'تفعيل البيع بالتجزئة']] },
   { title: 'الهوية والصور الإرشادية', fields: [['store_name_ar','اسم المتجر بالعربية'],['store_name_en','اسم المتجر بالإنجليزية'],['store_description','وصف المتجر'],['logo_url','رابط الشعار'],['site_url','رابط الموقع'],['invoice_prefix','بادئة الفواتير الجديدة'],['reservation_minutes','مهلة حجز الطلب بالدقائق'],['banner_url','رابط صورة الترحيب'],['welcome_note','رسالة الترحيب'],['support_note','رسالة الدعم']] },
   { title: 'الألوان والخط', fields: [['primary_color','اللون الرئيسي'],['secondary_color','اللون الثانوي'],['accent_color','لون التمييز'],['font_family','الخط']] },
   { title: 'العملات', fields: [['primary_currency','عملة العرض الأساسية'],['exchange_rate','سعر صرف الريال السعودي مقابل اليمني'],['show_yer','إظهار الريال اليمني'],['show_sar','إظهار المعادل السعودي']] },

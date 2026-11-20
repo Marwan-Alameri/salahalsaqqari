@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as SaudiRiyalRouteImport } from './routes/saudi-riyal'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiPublicJobsStoreMaintenanceRouteImport } from './routes/api/public/jobs/store-maintenance'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
@@ -29,6 +30,11 @@ const AdminRoute = AdminRouteImport.update({
 const OrdersRoute = OrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaudiRiyalRoute = SaudiRiyalRouteImport.update({
+  id: '/saudi-riyal',
+  path: '/saudi-riyal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/orders': typeof OrdersRoute
+  '/saudi-riyal': typeof SaudiRiyalRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/public/jobs/store-maintenance': typeof ApiPublicJobsStoreMaintenanceRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/orders': typeof OrdersRoute
+  '/saudi-riyal': typeof SaudiRiyalRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/public/jobs/store-maintenance': typeof ApiPublicJobsStoreMaintenanceRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -70,6 +78,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/orders': typeof OrdersRoute
+  '/saudi-riyal': typeof SaudiRiyalRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/public/jobs/store-maintenance': typeof ApiPublicJobsStoreMaintenanceRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -80,6 +89,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/orders'
+    | '/saudi-riyal'
     | '/sitemap.xml'
     | '/api/public/jobs/store-maintenance'
     | '/api/public/whatsapp/webhook'
@@ -88,6 +98,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/orders'
+    | '/saudi-riyal'
     | '/sitemap.xml'
     | '/api/public/jobs/store-maintenance'
     | '/api/public/whatsapp/webhook'
@@ -96,6 +107,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/orders'
+    | '/saudi-riyal'
     | '/sitemap.xml'
     | '/api/public/jobs/store-maintenance'
     | '/api/public/whatsapp/webhook'
@@ -105,6 +117,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   OrdersRoute: typeof OrdersRoute
+  SaudiRiyalRoute: typeof SaudiRiyalRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicJobsStoreMaintenanceRoute: typeof ApiPublicJobsStoreMaintenanceRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
@@ -131,6 +144,13 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/orders'
       preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saudi-riyal': {
+      id: '/saudi-riyal'
+      path: '/saudi-riyal'
+      fullPath: '/saudi-riyal'
+      preLoaderRoute: typeof SaudiRiyalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -161,6 +181,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   OrdersRoute: OrdersRoute,
+  SaudiRiyalRoute: SaudiRiyalRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicJobsStoreMaintenanceRoute: ApiPublicJobsStoreMaintenanceRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,

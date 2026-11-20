@@ -36,6 +36,20 @@
       "when": 1795141828242,
       "tag": "0004_white_label_store_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795149422977,
+      "tag": "0005_wholesale_retail_sar_pricing",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795149757414,
+      "tag": "0006_guard_sar_product_pricing",
+      "breakpoints": true
     }
   ]
 }

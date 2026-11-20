@@ -9,6 +9,7 @@ const url = z.string().refine(v => !v || /^https:\/\//.test(v) || /^\/(?!\/)/.te
 const bool = z.enum(['true', 'false']);
 const text = z.string().max(500);
 export const settingSchemas = {
+  wholesale_enabled: bool, retail_enabled: bool, sar_sales_enabled: bool, sar_show_yer: bool,
   store_name_ar: z.string().trim().min(1).max(100), store_name_en: text,
   store_description: text, logo_url: url, site_url: z.string().url().refine(v => v.startsWith('https://')),
   invoice_prefix: z.string().regex(/^[A-Z][A-Z0-9_]{0,15}-$/),
@@ -35,6 +36,7 @@ export type SettingKey = keyof typeof settingSchemas;
 export const PRIVATE_SETTING_KEYS = ['contact_phone', 'whatsapp_phone', 'email', 'branches', 'merchant_alert_phones', 'whatsapp_invoice_template', 'whatsapp_merchant_template', 'whatsapp_status_template', 'merchant_phone', 'whatsapp_sending_paused'] as const;
 export const PUBLIC_SETTING_KEYS = Object.keys(settingSchemas).filter(key => !(PRIVATE_SETTING_KEYS as readonly string[]).includes(key));
 export const SETTINGS_DEFAULTS: Record<SettingKey, string> = {
+  wholesale_enabled: 'false', retail_enabled: 'true', sar_sales_enabled: 'false', sar_show_yer: 'true',
   store_name_ar: STORE.name, store_name_en: STORE.nameEn, store_description: 'تسوق من محلات صلاح السقاري في تعز مع توصيل مجاني.',
   logo_url: STORE.logo, site_url: STORE.siteUrl, invoice_prefix: STORE.invoicePrefix, reservation_minutes: '30',
   guide_images: JSON.stringify([guide1.url, guide2.url, guide3.url, guide4.url]), banner_url: '',

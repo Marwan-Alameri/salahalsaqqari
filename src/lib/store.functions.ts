@@ -1,3 +1,4 @@
+import { productSaleSchema, canManageSar } from './product-rules';
 import { resolveSettings, validateSettings } from './store-settings';
 import { STORE } from "@/config/store";
 import { createServerFn } from "@tanstack/react-start";
@@ -182,7 +183,8 @@ export const getAdminData = createServerFn({ method: "GET" })
       ...protectOrderPhone({ ...o, customer_phone: phones?.find(p => p.id === o.id)?.customer_phone ?? null }, role),
       customer_number: customers?.find(c => c.id === o.user_id)?.customer_number ?? null,
     }));
-    return { role, canManageSettings: settingsOwner === true, orders: safeOrders, products: products ?? [], categories: categories ?? [], settings, whatsappLogs };
+    const { data: sarRoles } = await supabase.from('user_roles').select('role').eq('user_id', userId);
+    return { canManageSar: canManageSar((sarRoles ?? []).map(r=>r.role)), role, canManageSettings: settingsOwner === true, orders: safeOrders, products: products ?? [], categories: categories ?? [], settings, whatsappLogs };
   });
 
 // تحديث حالة الطلب وإسناد المندوب
@@ -245,13 +247,19 @@ export const reviewReceipt = createServerFn({ method: "POST" })
 // إضافة / تعديل منتج
 export const upsertProduct = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({id:z.string().uuid().optional(),name:z.string().trim().min(1).max(200),categoryId:z.string().uuid().nullable().optional(),unitType:z.string().trim().min(1).max(50),priceYer:z.number().int().min(0).max(100000000),stock:z.number().min(0).max(1000000),imageUrl:z.union([z.string().url(),z.literal('')]).optional(),isOffer:z.boolean().optional(),priceOptions:z.array(z.object({label:z.string().trim().min(1).max(40),priceYer:z.number().int().min(1).max(100000000)})).max(20).optional(),isActive:z.boolean().optional(),lowStockThreshold:z.number().int().min(0).optional()}).parse(input))
+  .inputValidator(input => z.object({id:z.string().uuid().optional(),name:z.string().trim().min(1).max(200),categoryId:z.string().uuid().nullable().optional(),unitType:z.string().trim().min(1).max(50),priceYer:z.number().int().min(0).max(100000000),stock:z.number().min(0).max(1000000),imageUrl:z.union([z.string().url(),z.literal('')]).optional(),isOffer:z.boolean().optional(),priceOptions:z.array(z.object({label:z.string().trim().min(1).max(40),priceYer:z.number().int().min(1).max(100000000),priceSar:z.number().positive().optional(),stockUnits:z.number().positive().max(100000).optional()})).max(20).optional(),isActive:z.boolean().optional(),lowStockThreshold:z.number().int().min(0).optional()}).and(productSaleSchema).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertRole(supabase, userId, ["platform_owner", "store_owner"]);
     if (!data.name?.trim() || !(Number(data.priceYer) >= 0)) throw new Error("بيانات المنتج غير مكتملة");
 
+    if (data.pricingCurrency === 'SAR') {
+      const { data: roles } = await supabase.from('user_roles').select('role').eq('user_id',userId);
+      if (!canManageSar((roles ?? []).map(r=>r.role))) throw new Error('لا تملك صلاحية التسعير السعودي');
+      if ((data.priceOptions ?? []).some(o=>!o.priceSar)) throw new Error('أدخل السعر السعودي لكل خيار');
+    }
     const row = {
+      sales_mode: data.salesMode, pricing_currency: data.pricingCurrency, base_price_sar: data.pricingCurrency === 'SAR' ? data.priceSar ?? null : null, units_per_pack: data.unitsPerPack,
       name: data.name.trim(),
       category_id: data.categoryId || null,
       unit_type: data.unitType?.trim() || "حبة",
@@ -260,9 +268,9 @@ export const upsertProduct = createServerFn({ method: "POST" })
       stock_quantity: Math.max(0, Number(data.stock) || 0),
       image_url: data.imageUrl?.trim() || null,
       is_offer: !!data.isOffer,
-      price_options: (data.priceOptions ?? []).map(o => ({ label: o.label, base_price_yer: o.priceYer, price_yer: Math.round(o.priceYer * 1.01) })),
-      is_active: data.isActive !== false,
-      low_stock_threshold: Math.max(0, Math.round(Number(data.lowStockThreshold) || 10)),
+      price_options: (data.priceOptions ?? []).map(o => ({ label: o.label, base_price_yer: o.priceYer, price_yer: Math.round(o.priceYer * 1.01), ...(o.priceSar ? { base_price_sar: o.priceSar } : {}), ...(o.stockUnits ? { stock_units: o.stockUnits } : {}) })),
+      ...(!data.id || data.isActive !== undefined ? {is_active: data.isActive !== false} : {}),
+      ...(!data.id || data.lowStockThreshold !== undefined ? {low_stock_threshold: data.lowStockThreshold ?? 10} : {}),
     };
 
     const { error } = data.id

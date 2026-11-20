@@ -1,5 +1,9 @@
 # Requested work
 
+- [x] Add store wholesale/retail switches, product unit options, reliable edit navigation, category grouping and name search; saved/reloaded switches and both modes checked.
+- [x] Add owner-only Saudi-riyal page and SAR-source product conversion with server-derived YER checkout; all 19 existing products remain retail/YER, historical totals unchanged.
+- [x] Verify pricing, filtering, owner page and signed-out denial; 55 regression tests and rollback-only transactional conversion/stock tests pass. Real SAR-product purchase through the UI remains unexercised because no SAR products exist; no customer checkout or WhatsApp send was created.
+
 - [x] Apply scoped dual branding, store-logo favicon and divided Haseb/bank guidance; authenticated panels and mobile layouts checked, 44 tests pass, zero observed 404s. YER/SAR example slots await supplied transfer images; no business records changed.
 
 - [x] Add validated white-label settings, strict owner-only writes, public-safe reads, dynamic theme/currency/guides/notifications and immutable order branding; owner save/reload verified, 44 tests pass. SAR remains display-only; no products, users or historical orders changed.

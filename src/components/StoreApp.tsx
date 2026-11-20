@@ -1,3 +1,4 @@
+import { enabledModes, productMatches, productPriceYer, optionStockUnits, type SalesMode, type PriceOption } from '@/lib/product-rules';
 import { useStoreSettings } from '@/hooks/use-store-settings';
 import { formatStoreAmount } from '@/lib/store-settings';
 import { STORE } from "@/config/store";
@@ -39,11 +40,11 @@ type Product = {
   stock: number;
   image_url: string | null;
   is_offer: boolean;
-  price_options: Array<{ label: string; price_yer: number }>;
+  sales_mode: string; pricing_currency: string; base_price_sar: number | null; base_price_yer: number | null;
+  price_options: PriceOption[];
 };
 type CartItem = { product: Product; quantity: number; option?: number | undefined };
 const itemKey = (id: string, option?: number) => `${id}:${option ?? ""}`;
-const itemPrice = (i: { product: Product; option?: number | undefined }) => (i.option === undefined ? i.product.price_yer : i.product.price_options?.[i.option]?.price_yer ?? 0);
 
 const PAYMENT_METHODS = [
   { id: "haseb" as const, label: "خدمة سداد حاسب / بنك الكريمي 💳" },
@@ -53,6 +54,15 @@ const PAYMENT_METHODS = [
 export default function StoreApp() {
   const settings = useStoreSettings();
   const amount = (yer: number) => formatStoreAmount(yer, settings);
+  const [mode, setMode] = useState<SalesMode>('retail');
+  const [sarView, setSarView] = useState<'SAR'|'YER'>('SAR');
+  const modes = enabledModes(settings);
+  const activeMode = modes.includes(mode) ? mode : modes[0];
+  const rate = Number(settings.exchange_rate);
+  const itemPrice = (i: {product:Product;option?:number | undefined}) => productPriceYer(i.product,rate,i.option);
+  const productAmount = (p:Product, option?:number) => p.pricing_currency==='SAR'
+    ? sarView==='YER' ? `${itemPrice({product:p,option}).toLocaleString('ar-YE')} ر.ي` : `${(itemPrice({product:p,option})/rate).toLocaleString('ar-YE',{maximumFractionDigits:2})} ر.س${settings.sar_show_yer==='true'?` / ${itemPrice({product:p,option}).toLocaleString('ar-YE')} ر.ي`:''}`
+    : amount(itemPrice({product:p,option}));
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -115,7 +125,7 @@ export default function StoreApp() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("id, category_id, name, unit_type, price_yer, stock_quantity, image_url, is_offer, price_options")
+        .select("id, category_id, name, unit_type, price_yer, base_price_yer, sales_mode, pricing_currency, base_price_sar, stock_quantity, image_url, is_offer, price_options")
         .eq("is_active", true);
       if (error) throw error;
       return (data ?? []).map(p=>({...p,stock:p.stock_quantity,price_options:Array.isArray(p.price_options)?p.price_options:[]})) as unknown as Product[];
@@ -132,13 +142,14 @@ export default function StoreApp() {
     () =>
       products.filter(
         (p) =>
+          productMatches(p, activeMode ?? "retail", settings.sar_sales_enabled === "true") && !!activeMode &&
           (selectedCategory === "all" || p.category_id === selectedCategory) &&
           p.name.toLowerCase().includes(searchQuery.toLowerCase()),
       ).sort((a, b) => Number(b.is_offer) - Number(a.is_offer)),
-    [products, selectedCategory, searchQuery],
+    [products, selectedCategory, searchQuery, activeMode, settings.sar_sales_enabled],
   );
 
-  const totalYER = useMemo(() => cart.reduce((sum, i) => sum + Math.round(itemPrice(i) * i.quantity), 0), [cart]);
+  const totalYER = useMemo(() => cart.reduce((sum, i) => sum + Math.round(itemPrice(i) * i.quantity), 0), [cart, rate]);
   const cartCount = cart.reduce((a, c) => a + c.quantity, 0);
 
   // السلة الذكية: لا تنبثق إجبارياً، فقط يزيد العداد
@@ -150,6 +161,8 @@ export default function StoreApp() {
       const k = itemKey(product.id, option);
       const existing = prev.find((i) => itemKey(i.product.id, i.option) === k);
       const step = stepOf(product, option);
+      const reserved = prev.filter(i=>i.product.id===product.id).reduce((sum,i)=>sum+optionStockUnits(product,i.quantity,i.option,rate),0);
+      if (reserved+optionStockUnits(product,step,option,rate)>product.stock) { toast.warning('الكمية تتجاوز المخزون المتاح'); return prev; }
       if (existing) {
         if (option === undefined && existing.quantity >= product.stock) {
           toast.warning(`الكمية المتاحة هي ${product.stock} فقط`);
@@ -304,6 +317,8 @@ export default function StoreApp() {
       </header>
 
       <main className="max-w-md mx-auto md:max-w-6xl px-3 pt-3">
+        {modes.length>1&&<div className="grid grid-cols-2 gap-2 mb-4" aria-label="نمط الشراء">{modes.map(m=><Button key={m} variant={activeMode===m?'default':'outline'} onClick={()=>{setMode(m);setSelectedCategory('all');setChosen({});}}>{m==='wholesale'?'شراء بالجملة':'شراء بالتجزئة'}</Button>)}</div>}
+        {products.some(p=>p.pricing_currency==='SAR'&&p.sales_mode===activeMode)&&settings.sar_sales_enabled==='true'&&<div className="flex flex-wrap gap-2 mb-4" aria-label="عملة عرض المنتجات السعودية"><Button variant={sarView==='SAR'?'default':'outline'} onClick={()=>setSarView('SAR')}>بالريال السعودي</Button><Button variant={sarView==='YER'?'default':'outline'} onClick={()=>setSarView('YER')}>بالمعادل اليمني</Button></div>}
         {/* اللافتة */}
         <div className="relative rounded-2xl bg-brand-primary text-primary-foreground p-4 mb-4 shadow-md overflow-hidden">
           <div className="relative z-10 flex items-center justify-between gap-2">
@@ -426,8 +441,8 @@ export default function StoreApp() {
                 </div>
                 <div className="mt-2 pt-2 border-t border-border flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-black text-brand-primary">{amount(itemPrice({ product, option: opt }))}</span>
-                    <span className="text-[9px] text-muted-foreground mr-0.5">ريال</span>
+                    <span className="text-xs font-black text-brand-primary">{productAmount(product,opt)}</span>
+
                   </div>
                   {inCart ? (
                     <div className="flex items-center gap-1 bg-brand-primary/10 p-1 rounded-xl">
@@ -526,7 +541,7 @@ export default function StoreApp() {
                       <div>
                         <h4 className="font-bold text-foreground">{item.product.name}{item.option !== undefined && ` (${item.product.price_options?.[item.option]?.label})`}</h4>
                         <span className="text-[10px] text-muted-foreground">
-                          {item.quantity} × {amount(itemPrice(item))}
+                          {item.quantity} × {productAmount(item.product,item.option)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 bg-card px-2 py-1 rounded-lg border">
@@ -619,7 +634,7 @@ export default function StoreApp() {
             {cart.length > 0 && (
               <div className="p-4 bg-muted border-t space-y-2">
                 <div className="flex justify-between text-xs font-bold text-muted-foreground">
-                  <span>التوصيل:</span> 
+                  <span>التوصيل:</span>
                   <span className="text-brand-primary">مجاناً 🚚</span>
                 </div>
                 <div className="flex justify-between font-bold text-sm">

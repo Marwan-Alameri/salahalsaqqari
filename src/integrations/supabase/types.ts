@@ -352,6 +352,7 @@ export type Database = {
       }
       products: {
         Row: {
+          base_price_sar: number | null
           base_price_yer: number | null
           category_id: string | null
           created_at: string
@@ -363,13 +364,17 @@ export type Database = {
           name: string
           price_options: Json
           price_yer: number
+          pricing_currency: string
           sales_count: number
+          sales_mode: string
           sales_quantity: number
           stock: number
           stock_quantity: number
           unit_type: string
+          units_per_pack: number
         }
         Insert: {
+          base_price_sar?: number | null
           base_price_yer?: number | null
           category_id?: string | null
           created_at?: string
@@ -381,13 +386,17 @@ export type Database = {
           name: string
           price_options?: Json
           price_yer: number
+          pricing_currency?: string
           sales_count?: number
+          sales_mode?: string
           sales_quantity?: number
           stock?: number
           stock_quantity?: number
           unit_type?: string
+          units_per_pack?: number
         }
         Update: {
+          base_price_sar?: number | null
           base_price_yer?: number | null
           category_id?: string | null
           created_at?: string
@@ -399,11 +408,14 @@ export type Database = {
           name?: string
           price_options?: Json
           price_yer?: number
+          pricing_currency?: string
           sales_count?: number
+          sales_mode?: string
           sales_quantity?: number
           stock?: number
           stock_quantity?: number
           unit_type?: string
+          units_per_pack?: number
         }
         Relationships: [
           {
@@ -625,6 +637,7 @@ export type Database = {
         Args: { _message_id?: string }
         Returns: number
       }
+      product_pricing_rate: { Args: never; Returns: number }
       reset_store_handover_data: { Args: never; Returns: number }
       review_s_als_receipt: {
         Args: { _approved: boolean; _reason: string; _receipt_id: string }

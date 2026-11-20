@@ -1,9 +1,10 @@
+import { unitChoices, type SalesMode, type PricingCurrency } from '@/lib/product-rules';
 import { resolveSettings } from '@/lib/store-settings';
 import { StoreSettingsPanel } from '@/components/StoreSettingsPanel';
 import { useStoreSettings, storeSettingsQuery } from '@/hooks/use-store-settings';
 import { STORE } from "@/config/store"; 
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown, ChevronUp, Download, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -222,17 +223,21 @@ function ReceiptImage({ path }: { path: string }) {
 }
 
 function ProductsTab({ products, categories, refresh }: { products: Product[]; categories: AdminData["categories"]; refresh: () => void }) {
+  const editRef = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [form, setForm] = useState({
     id: undefined as string | undefined,
     name: "",
     categoryId: "",
     unitType: "حبة",
+    salesMode: "retail" as SalesMode, pricingCurrency: "YER" as PricingCurrency, priceSar: "", unitsPerPack: "12",
     priceYer: "",
     stock: "",
     imageUrl: "",
     isOffer: false,
     priceMode: "fixed" as "fixed" | "options",
-    options: [] as Array<{ label: string; priceYer: string }>,
+    options: [] as Array<{ label: string; priceYer: string; stockUnits?: number; priceSar?: string }>,
   });
   const [uploading, setUploading] = useState(false);
   const uploadImage = async (file: File | undefined) => {
@@ -254,7 +259,7 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
       setUploading(false);
     }
   };
-  const emptyForm = { id: undefined, name: "", categoryId: "", unitType: "حبة", priceYer: "", stock: "", imageUrl: "", isOffer: false, priceMode: "fixed" as const, options: [] };
+  const emptyForm = { salesMode: "retail" as SalesMode, pricingCurrency: "YER" as PricingCurrency, priceSar: "", unitsPerPack: "12", id: undefined, name: "", categoryId: "", unitType: "حبة", priceYer: "", stock: "", imageUrl: "", isOffer: false, priceMode: "fixed" as const, options: [] };
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [showTop, setShowTop] = useState(true);
   const [showStale, setShowStale] = useState(true);
@@ -274,11 +279,12 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
           name: form.name,
           categoryId: form.categoryId || null,
           unitType: form.unitType,
+          salesMode: form.salesMode, pricingCurrency: form.pricingCurrency, priceSar: form.pricingCurrency === "SAR" ? Number(form.priceSar) : undefined, unitsPerPack: Number(form.unitsPerPack),
           priceYer: Number(form.priceYer),
           stock: Number(form.stock),
           imageUrl: form.imageUrl,
           isOffer: form.isOffer,
-          priceOptions: form.priceMode === "options" ? form.options.filter((o) => o.label.trim() && Number(o.priceYer) > 0).map((o) => ({ label: o.label.trim(), priceYer: Math.round(Number(o.priceYer)) })) : [],
+          priceOptions: form.priceMode === "options" ? form.options.filter((o) => o.label.trim()).map((o) => ({ label: o.label.trim(), priceYer: Math.max(1, Math.round(Number(o.priceYer))), ...(o.stockUnits ? {stockUnits:o.stockUnits}:{}), ...(form.pricingCurrency === "SAR" ? {priceSar:Number(o.priceSar)} : {}) })) : [],
         },
       });
       toast.success(form.id ? "تم تحديث المنتج" : "تمت إضافة المنتج");
@@ -341,11 +347,16 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
         </div>
       )}
 
-      <div className="bg-card p-4 rounded-2xl border border-border space-y-3">
+      <div ref={editRef} className="scroll-mt-36 bg-card p-4 rounded-lg border border-border space-y-3">
         <h4 className="font-bold text-xs text-foreground border-b pb-2">
           {form.id ? "تعديل صنف" : "إضافة صنف جديد"}
         </h4>
         <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <label className="grid gap-2">نمط البيع<select aria-label="نمط البيع" className="p-2 border rounded-lg bg-card" value={form.salesMode} onChange={e=>setForm({...form,salesMode:e.target.value as SalesMode,pricingCurrency:'YER',options:[],priceMode:'fixed'})}><option value="retail">تجزئة</option><option value="wholesale">جملة</option></select></label>
+          <label className="grid gap-2">عملة تسعير المنتج<select aria-label="عملة تسعير المنتج" className="p-2 border rounded-lg bg-card" value={form.pricingCurrency} onChange={e=>setForm({...form,pricingCurrency:e.target.value as PricingCurrency})}><option value="YER">الريال اليمني</option>{form.salesMode==='wholesale'&&<option value="SAR">الريال السعودي</option>}</select></label>
+          {form.pricingCurrency==='SAR'&&<label className="grid gap-2">السعر الأساسي بالسعودي<input aria-label="السعر الأساسي بالسعودي" type="number" min="0.01" step="any" required value={form.priceSar} onChange={e=>setForm({...form,priceSar:e.target.value})} className="p-2 border rounded-lg" dir="ltr" /></label>}
+          {form.salesMode==='wholesale'&&<label className="grid gap-2">عدد الحبات في الكيس / الكرتون<input aria-label="عدد الحبات في العبوة" type="number" min="1" value={form.unitsPerPack} onChange={e=>setForm({...form,unitsPerPack:e.target.value})} className="p-2 border rounded-lg" /></label>}
+
           <input
             type="text"
             required
@@ -375,7 +386,8 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
           />
           <input
             type="number"
-            required
+            required={form.pricingCurrency==='YER'}
+            disabled={form.pricingCurrency==='SAR'}
             placeholder="سعر البقالة الأساسي قبل 1%"
             value={form.priceYer}
             onChange={(e) => setForm({ ...form, priceYer: e.target.value })}
@@ -406,17 +418,22 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
           </div>
           <div className="md:col-span-2 border rounded-xl p-3 space-y-2">
             <p className="font-bold">طريقة عرض السعر للعميل</p>
+            <div className="flex flex-wrap gap-3">
+              {unitChoices(form.salesMode,form.unitType,Number(form.unitsPerPack)||12).map(choice=><label key={choice.label} className="flex items-center gap-2"><input type="checkbox" checked={form.options.some(o=>o.label===choice.label)} onChange={e=>setForm({...form,priceMode:'options',options:e.target.checked?[...form.options,{label:choice.label,priceYer:String(Math.max(1,Math.round(Number(form.priceYer)*choice.units))),priceSar:String(Number(form.priceSar)*choice.units),stockUnits:choice.units}]:form.options.filter(o=>o.label!==choice.label)})} />{choice.label}</label>)}
+              {form.salesMode==='retail'&&<label className="flex items-center gap-2"><input type="checkbox" checked={form.options.some(o=>/^بالمبلغ/.test(o.label))} onChange={e=>setForm({...form,priceMode:'options',options:e.target.checked?[...form.options,...[200,300,400].map(v=>({label:`بالمبلغ ${v}`,priceYer:String(v)}))]:form.options.filter(o=>!/^بالمبلغ/.test(o.label))})} />بالمبلغ</label>}
+            </div>
+
             <div className="flex gap-4">
               <label className="flex items-center gap-1"><input type="radio" checked={form.priceMode === "fixed"} onChange={() => setForm({ ...form, priceMode: "fixed" })} /> سعر ثابت</label>
               <label className="flex items-center gap-1"><input type="radio" checked={form.priceMode === "options"} onChange={() => setForm({ ...form, priceMode: "options", options: form.options.length ? form.options : [{ label: "كيلو", priceYer: form.priceYer }] })} /> قائمة أوزان / فئات يختار منها العميل</label>
             </div>
             {form.priceMode === "options" && (
               <div className="space-y-2">
-                <p className="text-[10px] text-muted-foreground">مثال: كيلو ← 800، نص كيلو ← 400، أو فئات بالمبلغ: 200 ← 200، 300 ← 300. يُخصم المخزون تلقائياً بنسبة سعر الخيار إلى السعر الأساسي للوحدة أعلاه.</p>
+                <p className="text-[10px] text-muted-foreground">سعر الخيار قبل العمولة — {form.pricingCurrency==='SAR'?'ريال سعودي':'ريال يمني'}</p>
                 {form.options.map((o, i) => (
                   <div key={i} className="flex gap-2">
-                    <input placeholder="الوزن أو الفئة (كيلو، نص كيلو، 200...)" value={o.label} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className="p-2 border rounded-xl flex-1" />
-                    <input type="number" min="1" placeholder="السعر" value={o.priceYer} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? { ...x, priceYer: e.target.value } : x)) })} className="p-2 border rounded-xl w-24" />
+                    <input placeholder="الوزن أو الفئة (كيلو، نص كيلو، 200...)" value={o.label} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className="p-2 border rounded-xl flex-1 min-w-0" />
+                    <input type="number" min="1" placeholder="السعر" step="any" value={form.pricingCurrency==='SAR'?o.priceSar??'':o.priceYer} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? { ...x, ...(form.pricingCurrency==='SAR'?{priceSar:e.target.value}:{priceYer:e.target.value}) } : x)) })} className="p-2 border rounded-xl w-24" />
                     <Button variant="unstyled" type="button" className="text-destructive font-bold px-2" onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i) })}>✕</Button>
                   </div>
                 ))}
@@ -438,11 +455,12 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
         </form>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-2"><input aria-label="بحث المنتجات بالإدارة" placeholder="ابحث باسم المنتج" value={search} onChange={e=>setSearch(e.target.value)} className="p-3 border rounded-lg bg-card" /><select aria-label="تصفية المنتجات بالصنف" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="p-3 border rounded-lg bg-card"><option value="all">جميع الأصناف</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}<option value="none">بدون صنف</option></select></div>
       <div className="space-y-2">
-        {products.map((p) => (
+        {products.filter(p=>p.name.toLowerCase().includes(search.toLowerCase())&&(categoryFilter==='all'||(p.category_id??'none')===categoryFilter)).sort((a,b)=>(a.category_id??'').localeCompare(b.category_id??'')).map((p) => (
           <div key={p.id} className="bg-card rounded-xl border p-3 flex items-center justify-between text-xs gap-2">
             <div className="min-w-0">
-              <p className="font-bold text-foreground truncate">{p.name}</p>
+              <p className="font-bold text-foreground truncate">{p.name}</p><p className="text-muted-foreground">{categories.find(c=>c.id===p.category_id)?.name??"بدون صنف"} — {p.sales_mode==='wholesale'?'جملة':'تجزئة'}</p>
               <p className="text-muted-foreground text-[10px]">
                 {p.price_yer.toLocaleString()} ريال — مخزون {p.stock_quantity}
                 {p.stock_quantity <= p.low_stock_threshold && <span className="text-brand-dark font-bold"> ⚠️ منخفض</span>}
@@ -450,8 +468,9 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
             </div>
             <div className="flex gap-1.5 shrink-0">
               <Button variant="unstyled"
-                onClick={() =>
+                aria-label={`تعديل ${p.name}`} onClick={() => {
                   setForm({
+                    salesMode: p.sales_mode as SalesMode, pricingCurrency: p.pricing_currency as PricingCurrency, priceSar:String(p.base_price_sar??""),unitsPerPack:String(p.units_per_pack),
                     id: p.id,
                     name: p.name,
                     categoryId: p.category_id ?? "",
@@ -461,9 +480,9 @@ function ProductsTab({ products, categories, refresh }: { products: Product[]; c
                     imageUrl: p.image_url ?? "",
                     isOffer: p.is_offer,
                     priceMode: Array.isArray(p.price_options) && p.price_options.length ? "options" : "fixed",
-                    options: (Array.isArray(p.price_options) ? (p.price_options as Array<{ label: string; base_price_yer: number }>) : []).map((o) => ({ label: o.label, priceYer: String(o.base_price_yer) })),
-                  })
-                }
+                    options: (Array.isArray(p.price_options) ? (p.price_options as Array<{ label: string; base_price_yer: number; base_price_sar?:number;stock_units?:number }>) : []).map((o) => ({ label: o.label, priceYer: String(o.base_price_yer),priceSar:String(o.base_price_sar??""),...(o.stock_units ? {stockUnits:o.stock_units} : {}) })),
+                  }); editRef.current?.scrollIntoView({behavior:"smooth",block:"start"});
+                }}
                 className="px-2.5 py-1.5 bg-brand-primary/10 text-brand-primary font-bold rounded-lg"
               >
                 تعديل
@@ -737,6 +756,7 @@ function AdminPage() {
           </Link>
         </div>
         <div className="max-w-md mx-auto md:max-w-5xl px-4 pb-2 flex gap-2 overflow-x-auto">
+          {data?.canManageSar && <Button asChild variant="outline" size="sm"><Link to="/saudi-riyal">الريال السعودي</Link></Button>}
           {tabs.map((t) => (
             <Button variant="unstyled"
               key={t.id}
