@@ -14,6 +14,7 @@ const sections: Array<{ title: string; fields: Array<[SettingKey, string]> }> = 
   { title: 'الهوية والصور الإرشادية', fields: [['store_name_ar','اسم المتجر بالعربية'],['store_name_en','اسم المتجر بالإنجليزية'],['store_description','وصف المتجر'],['logo_url','رابط الشعار'],['site_url','رابط الموقع'],['invoice_prefix','بادئة الفواتير الجديدة'],['reservation_minutes','مهلة حجز الطلب بالدقائق'],['banner_url','رابط صورة الترحيب'],['welcome_note','رسالة الترحيب'],['support_note','رسالة الدعم']] },
   { title: 'الألوان والخط', fields: [['primary_color','اللون الرئيسي'],['secondary_color','اللون الثانوي'],['accent_color','لون التمييز'],['font_family','الخط']] },
   { title: 'العملات', fields: [['primary_currency','عملة العرض الأساسية'],['exchange_rate','سعر صرف الريال السعودي مقابل اليمني'],['show_yer','إظهار الريال اليمني'],['show_sar','إظهار المعادل السعودي']] },
+  { title:'قبول عملة السداد',fields:[['accept_yer_for_sar_enabled','قبول اليمني لطلبات مسعرة بالسعودي'],['accept_sar_for_yer_enabled','قبول السعودي لطلبات الجملة المسعرة باليمني']] },
   { title: 'وسائل الدفع والمستفيد', fields: [['haseb_enabled','تفعيل حاسب'],['haseb_point_number','رقم نقطة حاسب'],['haseb_point_name','اسم نقطة حاسب'],['kuraimi_yer_enabled','تفعيل حساب الكريمي اليمني'],['kuraimi_yer_account','حساب الكريمي اليمني'],['kuraimi_sar_enabled','تسجيل تفعيل الحساب السعودي'],['kuraimi_sar_account','حساب الكريمي السعودي'],['account_holder_name','اسم صاحب الحساب'],['credit_enabled','تفعيل الشراء بالآجل']] },
   { title: 'الاتصال والفروع وقوالب واتساب — خاصة بالإدارة', fields: [['contact_phone','هاتف المتجر'],['whatsapp_phone','واتساب المتجر'],['email','البريد الإلكتروني'],['branches','الفروع (قائمة JSON بالأسماء والعناوين)'],['merchant_alert_phones','أرقام تنبيه التاجر (قائمة JSON)'],['whatsapp_invoice_template','قالب الفاتورة'],['whatsapp_merchant_template','قالب تنبيه التاجر'],['whatsapp_status_template','قالب تحديث الحالة'],['google_site_verification','رمز تحقق Google'],['opening_hours','مواعيد العمل']] },
 ];
@@ -49,7 +50,7 @@ export function StoreSettingsPanel({ rows, onSaved }: { rows: Array<{ key: strin
       </div>
       {section.title==='الهوية والصور الإرشادية' && <div className="grid sm:grid-cols-2 gap-4 mt-4">{guides.map((url,i)=><label key={i} className="grid gap-2"><span>صورة السداد {i+1}</span><Input value={url} onChange={e=>change('guide_images',JSON.stringify(guides.map((v,index)=>index===i?e.target.value:v)))} /></label>)}</div>}
     </section>)}
-    <p className="text-muted-foreground text-xs">تسوية الطلبات وفحص السندات بالريال اليمني؛ السعودي معادل للعرض. معلومات الاتصال خاصة بالإدارة، ودعم العملاء عبر منصة تكسيب.</p>
+    <p className="text-muted-foreground text-xs">تُثبّت عملة السداد وسعر الصرف عند إنشاء الطلب؛ لا يعتمد السداد إلا بعد التحقق الفعلي من وصول الأموال. الحسابات غير المسجلة أو الصفرية غير متاحة.</p>
     <Button disabled={busy} onClick={save}><Save className="size-4" />{busy?'جارٍ الحفظ…':'حفظ الإعدادات'}</Button>
   </div>;
 }

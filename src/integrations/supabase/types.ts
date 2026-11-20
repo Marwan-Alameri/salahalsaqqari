@@ -240,9 +240,13 @@ export type Database = {
           invoice_number: string
           merchant_net_yer: number
           neighborhood: string
+          payment_context: Json
           payment_destination: string | null
           payment_method: string
           payment_recipient_name: string | null
+          payment_verification_reference: string | null
+          payment_verified_at: string | null
+          payment_verified_by: string | null
           reservation_active: boolean
           status: string
           store_context: Json
@@ -265,9 +269,13 @@ export type Database = {
           invoice_number: string
           merchant_net_yer: number
           neighborhood: string
+          payment_context?: Json
           payment_destination?: string | null
           payment_method: string
           payment_recipient_name?: string | null
+          payment_verification_reference?: string | null
+          payment_verified_at?: string | null
+          payment_verified_by?: string | null
           reservation_active?: boolean
           status?: string
           store_context?: Json
@@ -290,9 +298,13 @@ export type Database = {
           invoice_number?: string
           merchant_net_yer?: number
           neighborhood?: string
+          payment_context?: Json
           payment_destination?: string | null
           payment_method?: string
           payment_recipient_name?: string | null
+          payment_verification_reference?: string | null
+          payment_verified_at?: string | null
+          payment_verified_by?: string | null
           reservation_active?: boolean
           status?: string
           store_context?: Json
@@ -312,6 +324,8 @@ export type Database = {
           image_path: string | null
           image_sha256: string | null
           order_id: string
+          receipt_amount: number | null
+          receipt_currency: string
           reference_number: string
           rejection_reason: string | null
           status: string
@@ -325,6 +339,8 @@ export type Database = {
           image_path?: string | null
           image_sha256?: string | null
           order_id: string
+          receipt_amount?: number | null
+          receipt_currency?: string
           reference_number: string
           rejection_reason?: string | null
           status?: string
@@ -338,6 +354,8 @@ export type Database = {
           image_path?: string | null
           image_sha256?: string | null
           order_id?: string
+          receipt_amount?: number | null
+          receipt_currency?: string
           reference_number?: string
           rejection_reason?: string | null
           status?: string
@@ -590,6 +608,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      build_order_payment_context: {
+        Args: { _fx: number; _items: Json; _method: string; _total: number }
+        Returns: Json
+      }
       can_manage_store_settings: { Args: { _user: string }; Returns: boolean }
       claim_whatsapp_send: { Args: { _id: string }; Returns: boolean }
       commission_percentage: {
@@ -646,6 +668,17 @@ export type Database = {
       }
       product_pricing_rate: { Args: never; Returns: number }
       reset_store_handover_data: { Args: never; Returns: number }
+      review_s_als_payment: {
+        Args: {
+          _actor: string
+          _approved: boolean
+          _bank_reference: string
+          _funds_received: boolean
+          _reason?: string
+          _receipt_id: string
+        }
+        Returns: undefined
+      }
       review_s_als_receipt: {
         Args: { _approved: boolean; _reason: string; _receipt_id: string }
         Returns: undefined

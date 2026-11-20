@@ -39,13 +39,13 @@ use the editor.
 - Product sales modes and source currency are additive; SAR wholesale prices convert at checkout under stock locks, explicit unit factors override legacy price-ratio stock, and the SAR page verifies exact owner roles server-side.
 
 - White-label values use validated store_settings and a React Query provider with STORE/owned-asset fallbacks; public reads use an explicit safe allowlist, while only platform_owner/store_owner may save atomically through RLS.
-- New orders capture immutable public store_context and payment destinations so subsequent branding changes cannot rewrite historical invoices; settlement and receipts remain YER, with SAR as display-only until trusted foreign-currency evidence is supported.
+- New orders capture immutable store/payment contexts, channel, beneficiary, currency, payable amount and rate; internal financials remain YER while receipt review may accept captured SAR amounts.
 
 - Orders are created through a service-only transactional database RPC called by authenticated server functions; prices derive from base product prices, fractional stock is locked, financials are isolated, and expired reservations are released atomically to prevent tampering and double-selling.
 - Roles live in public.user_roles; platform_owner is a legacy platform-admin alias, store_owner manages store finances and settings, and store_manager is operational only; server role checks and RLS enforce all privileges.
 - The merchant phone in `store_settings` (`is_public = false`) is server-only; customer-facing UI must never show store contact details — support is "منصة تكسيب" only.
 - WhatsApp sends use approved templates through the linked gateway; persist provider IDs and signed callbacks, reconcile in database transactions, and retry deferred callbacks on subsequent deliveries. Ambiguous sends require operator review, never blind retries.
-- WhatsApp amount formatting and positional parameters are shared client-safe pure functions; rate validation precedes settings writes, while orders and receipt settlement remain denominated in YER to avoid accepting unsupported foreign-currency evidence.
+- WhatsApp positional parameters use captured payment context, never current settings; only audited owner confirmation marks uploaded evidence paid.
 - One managed signed five-minute maintenance callback reconciles deferred statuses, expires reservations, and attempts at most one safe pending send with bounded provider timeouts; unresolved sends are excluded to prevent duplicate delivery.
 - Uploaded receipts remain pending manual review until official bank evidence is connected; client fields and images must never be treated as proof of PAID settlement.
 - All-zero bank account settings are placeholders and must be rejected as payment destinations on the server.

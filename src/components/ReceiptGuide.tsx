@@ -1,4 +1,5 @@
 import { useStoreSettings } from '@/hooks/use-store-settings';
+import { ReceiptReferenceExamples } from './ReceiptReferenceExamples';
 import image1 from '@/assets/payment-instructions-1.jpg.asset.json';
 import image2 from '@/assets/payment-instructions-2.jpg.asset.json';
 import image3 from '@/assets/payment-instructions-3.jpg.asset.json';
@@ -22,5 +23,6 @@ export function ReceiptGuide() {
       </details>)}
     </div>
     <p className="text-xs text-muted-foreground">الصورة الرابعة مثال توضيحي فقط، وليست سنداً صالحاً لطلبك.</p>
+    <ReceiptReferenceExamples channel="haseb"/>
   </section>;
 }

@@ -1,4 +1,6 @@
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
+import { legacyPaymentContext,paymentDescription } from '@/lib/payment-context';
+import { ReceiptReferenceExamples } from '@/components/ReceiptReferenceExamples';
 import { REPORT_LABELS, type ReportView } from '@/lib/commission-rules';
 import { unitChoices, type SalesMode, type PricingCurrency } from '@/lib/product-rules';
 import { resolveSettings } from '@/lib/store-settings';
@@ -65,6 +67,7 @@ type Product = AdminData["products"][number];
 
 function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; refresh: () => void }) {
   const [courier, setCourier] = useState<Record<string, { name: string; phone: string }>>({});
+  const [checks,setChecks]=useState<Record<string,{received:boolean;reference:string}>>({});
 
   const setStatus = async (orderId: string, status: 'preparing'|'out_for_delivery'|'delivered'|'cancelled') => {
     try {
@@ -81,8 +84,8 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
     try {
       if (decision === "approved" && !window.confirm("هل طابقت وصول الأموال فعلياً مع كشف الحساب البنكي؟ الصورة وحدها ليست إثباتاً.")) return;
       const reason = decision === "rejected" ? window.prompt("سبب الرفض:") ?? "سند غير مطابق" : undefined;
-      await reviewReceipt({ data: { receiptId, decision, reason } });
-      toast.success(decision === "approved" ? "تم اعتماد السند وتأكيد الطلب" : "تم رفض السند");
+      await reviewReceipt({ data: { receiptId, decision, reason,fundsReceived:checks[receiptId]?.received??false,bankReference:checks[receiptId]?.reference??'' } });
+      toast.success(decision === "approved" ? "تم السداد بعد التحقق من وصول الأموال" : "تم رفض السند");
       refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "تعذر المراجعة");
@@ -93,6 +96,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
 
   return (
     <div className="space-y-3">
+      {role!=='store_manager'&&<details className="border border-border p-3 rounded-lg"><summary className="cursor-pointer font-bold">أمثلة مرجعية لفحص حاسب واليمني والسعودي</summary><ReceiptReferenceExamples/></details>}
       {orders.map((order) => {
         const receipt = order.payment_receipts?.[0];
         return (
@@ -119,7 +123,8 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
                 {order.address_notes ? ` (${order.address_notes})` : ""}
               </p>
               <p className="text-muted-foreground">معرّف العميل: {order.customer_number ?? '—'}</p>
-              <p>💳 {order.payment_method === 'credit' ? 'الشراء بالآجل المعتمد' : order.payment_method === "haseb" ? "حاسب / بنك الكريمي" : "حساب بالريال اليمني / بنك الكريمي"}</p>
+              <p className="break-words">💳 {paymentDescription(legacyPaymentContext(order))}</p>
+              {order.payment_verified_at&&<p className="font-bold text-brand-primary">تم السداد — مرجع المطابقة: {order.payment_verification_reference} — {new Date(order.payment_verified_at).toLocaleString('ar-YE')}</p>}
             </div>
 
             <div className="border-t pt-2 space-y-0.5">
@@ -147,17 +152,22 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
               <div className="bg-brand-accent/15 border border-border rounded-xl p-2.5 space-y-1.5">
                 <p className="font-bold text-brand-dark">
                   سند الدفع: مرجع <span dir="ltr">{receipt.reference_number}</span> — مبلغ{" "}
-                  {receipt.amount_yer.toLocaleString()} ريال —{" "}
+                  {(receipt.receipt_amount??receipt.amount_yer).toLocaleString()} {receipt.receipt_currency} —{" "}
                   {receipt.status === "pending" ? "قيد المراجعة" : receipt.status === "approved" ? "معتمد ✅" : "مرفوض ❌"}
                 </p>
                 {receipt.image_path && <ReceiptImage path={receipt.image_path} />}
                 {receipt.status === "pending" && (
-                  <div className="flex gap-2">
+                  <div className="space-y-2">
+                    <p>طابق التاريخ والوقت والمرجع ونوع العملية والمبلغ والعملة واسم ورقم المستفيد مع كشف حساب الاستلام الفعلي.</p>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={checks[receipt.id]?.received??false} onChange={e=>setChecks(v=>({...v,[receipt.id]:{received:e.target.checked,reference:v[receipt.id]?.reference??''}}))}/>تحققت من وصول الأموال فعلياً إلى حساب المتجر</label>
+                    <input aria-label="مرجع مطابقة وصول الأموال" value={checks[receipt.id]?.reference??''} onChange={e=>setChecks(v=>({...v,[receipt.id]:{received:v[receipt.id]?.received??false,reference:e.target.value}}))} maxLength={100} placeholder="مرجع المطابقة من كشف حساب الاستلام" className="w-full border border-input bg-background rounded-md p-2"/>
+                    <div className="flex gap-2">
                     <Button variant="unstyled"
+                      disabled={!checks[receipt.id]?.received||(checks[receipt.id]?.reference.trim().length??0)<3}
                       onClick={() => review(receipt.id, "approved")}
                       className="flex-1 py-1.5 bg-brand-primary text-primary-foreground font-bold rounded-lg"
                     >
-                      اعتماد السند
+                      تأكيد وصول الأموال — تم السداد
                     </Button>
                     <Button variant="unstyled"
                       onClick={() => review(receipt.id, "rejected")}
@@ -165,6 +175,7 @@ function OrdersTab({ orders, role, refresh }: { orders: Order[]; role: string; r
                     >
                       رفض
                     </Button>
+                    </div>
                   </div>
                 )}
               </div>

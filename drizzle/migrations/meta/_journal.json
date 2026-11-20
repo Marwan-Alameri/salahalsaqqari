@@ -64,6 +64,20 @@
       "when": 1795150471489,
       "tag": "0008_protect_commission_breakdown",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795161737208,
+      "tag": "0009_payment_context_and_owner_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795161768775,
+      "tag": "0010_validate_yer_sar_bank_receipts",
+      "breakpoints": true
     }
   ]
 }

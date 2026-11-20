@@ -1,5 +1,6 @@
 import { enabledModes, productMatches, productBaseYer, optionStockUnits, type SalesMode, type PriceOption } from '@/lib/product-rules';
 import { commissionQuote, commissionRate } from '@/lib/commission-rules';
+import { availablePaymentMethods, PAYMENT_LABELS, paymentAmount, paymentDescription, type PaymentContext, type PaymentMethod } from '@/lib/payment-context';
 import { useStoreSettings } from '@/hooks/use-store-settings';
 import { formatStoreAmount } from '@/lib/store-settings';
 import { STORE } from "@/config/store";
@@ -47,10 +48,6 @@ type Product = {
 type CartItem = { product: Product; quantity: number; option?: number | undefined };
 const itemKey = (id: string, option?: number) => `${id}:${option ?? ""}`;
 
-const PAYMENT_METHODS = [
-  { id: "haseb" as const, label: "خدمة سداد حاسب / بنك الكريمي 💳" },
-  { id: "kuraimi_account" as const, label: "حساب بالريال اليمني / بنك الكريمي 💳" },
-];
 
 export default function StoreApp() {
   const settings = useStoreSettings();
@@ -83,10 +80,10 @@ export default function StoreApp() {
   const [neighborhood, setNeighborhood] = useState("");
   const [street, setStreet] = useState("");
   const [addressNotes, setAddressNotes] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"haseb" | "kuraimi_account" | "credit">("haseb");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("haseb");
   const [creditEligible, setCreditEligible] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState<{ id: string; invoice_number: string; total_yer: number } | null>(null);
+  const [placedOrder, setPlacedOrder] = useState<{ id: string; invoice_number: string; total_yer: number;payment_context:PaymentContext } | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -135,9 +132,11 @@ export default function StoreApp() {
   });
 
   const setting = (key: string) => key === 'bank_account_number' ? settings.kuraimi_yer_account : settings[key as keyof typeof settings] ?? '';
-  const paymentMethods = PAYMENT_METHODS.filter(m => settings[m.id === 'haseb' ? 'haseb_enabled' : 'kuraimi_yer_enabled'] === 'true');
+  const cartMode=cart[0]?.product.sales_mode??activeMode??'retail';
+  const sourceCurrency=cart[0]?.product.pricing_currency??'YER';
+  const paymentMethods = availablePaymentMethods(cartMode,sourceCurrency,settings).map(id=>({id,label:PAYMENT_LABELS[id]}));
   const availableMethods = creditEligible && settings.credit_enabled === 'true' ? [...paymentMethods, { id: 'credit' as const, label: 'الشراء بالآجل' }] : paymentMethods;
-  useEffect(() => { if (!availableMethods.some(m => m.id === paymentMethod) && availableMethods[0]) setPaymentMethod(availableMethods[0].id); }, [settings.haseb_enabled, settings.kuraimi_yer_enabled, settings.credit_enabled, creditEligible, paymentMethod]);
+  useEffect(() => { if (!availableMethods.some(m => m.id === paymentMethod) && availableMethods[0]) setPaymentMethod(availableMethods[0].id); }, [availableMethods,paymentMethod]);
 
   const filteredProducts = useMemo(
     () =>
@@ -158,6 +157,7 @@ export default function StoreApp() {
   const stepOf = (product: Product, option?: number) => (option === undefined && /كيلو|كجم|كغ/.test(product.unit_type) ? 0.25 : 1);
   const addToCart = (product: Product, option?: number) => {
     if (product.stock <= 0) return;
+    if(cart.some(i=>i.product.sales_mode!==product.sales_mode||i.product.pricing_currency!==product.pricing_currency)){toast.warning('أكمل السلة الحالية أولاً؛ تُفصل طلبات الجملة والتجزئة والعملات');return;}
     if ((product.price_options?.length ?? 0) && option === undefined) option = 0;
     setCart((prev) => {
       const k = itemKey(product.id, option);
@@ -609,6 +609,7 @@ export default function StoreApp() {
                     </div>
 
                     {paymentMethod !== "credit" && <div className="bg-card rounded-lg border p-2.5 space-y-1 text-[11px]">
+                      <p className="font-bold">مبلغ السداد: {paymentAmount(totalYER,paymentMethod==='kuraimi_sar'?'SAR':'YER',rate).toLocaleString('ar-YE',{maximumFractionDigits:2})} {paymentMethod==='kuraimi_sar'?'SAR':'YER'}</p>
                       {paymentMethod === "haseb" ? (
                         <p>
                           <span className="font-bold text-foreground">رقم نقطة حاسب: </span>
@@ -617,7 +618,7 @@ export default function StoreApp() {
                       ) : (
                         <p>
                           <span className="font-bold text-foreground">رقم الحساب البنكي: </span>
-                          <span className="font-black text-brand-primary" dir="ltr">{setting("bank_account_number")}</span>
+                          <span className="font-black text-brand-primary" dir="ltr">{paymentMethod==='kuraimi_sar'?settings.kuraimi_sar_account:setting("bank_account_number")}</span>
                         </p>
                       )}
                       <p>
@@ -672,6 +673,7 @@ export default function StoreApp() {
               <span>المبلغ الإجمالي:</span>
               <span className="text-brand-primary">{amount(placedOrder.total_yer)}</span>
             </div>
+            <p className="break-words">{paymentDescription(placedOrder.payment_context)}</p>
             <p className="text-muted-foreground text-center leading-relaxed">
               {paymentMethod === "credit" ? "تم إرسال طلبك إلى قسم التجهيز بحسابك الآجل المعتمد." : `سدّد المبلغ الموضح في صفحة طلباتي خلال ${settings.reservation_minutes} دقيقة، ثم أرفق السند النهائي لمطابقة كشف الحساب.`}
             </p>

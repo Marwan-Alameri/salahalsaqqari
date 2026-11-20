@@ -1,4 +1,5 @@
 import { STORE } from "@/config/store";
+import { legacyPaymentContext, paymentDescription } from '@/lib/payment-context';
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -55,6 +56,7 @@ type OrderRow = {
   status: string;
   total_yer: number;
   payment_method: string;
+  payment_context?:unknown; payment_verified_at?:string|null;
   courier_name: string | null;
   created_at: string;
   expires_at: string | null;
@@ -65,8 +67,9 @@ type OrderRow = {
 };
 
 function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void }) {
+  const payment=legacyPaymentContext(order);
   const [reference, setReference] = useState("");
-  const [amount, setAmount] = useState(String(order.total_yer));
+  const [amount, setAmount] = useState(String(payment.amount));
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -99,9 +102,9 @@ function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void })
 
   return (
     <form onSubmit={submit} className="bg-brand-accent/15 border border-border rounded-xl p-3 space-y-2 text-xs">
-      <h4 className="font-bold text-brand-dark">رفع السند النهائي PAID:</h4>
+      <h4 className="font-bold text-brand-dark">{payment.method==='haseb'?'رفع سند حاسب النهائي PAID':'رفع بيان التحويل البنكي'}</h4>
       <p className="text-destructive">شاشة تأكيد السداد المسبقة مرفوضة؛ السند يخضع للفحص ثم لمطابقة كشف الحساب لدى التاجر.</p>
-      <p>وجهة السداد: <strong dir="ltr">{order.payment_destination}</strong> — {order.payment_recipient_name}</p>
+      <p>{paymentDescription(payment)}</p>
       {order.expires_at && <p>آخر موعد للسداد: {new Date(order.expires_at).toLocaleString('ar-YE')}</p>}
       {order.payment_method === 'haseb' ? <ReceiptGuide /> : <BankReceiptGuide />}
       <input
@@ -116,7 +119,8 @@ function ReceiptForm({ order, onDone }: { order: OrderRow; onDone: () => void })
       <input
         type="number"
         required
-        placeholder="مبلغ التحويل بالريال اليمني *"
+        step="0.01"
+        placeholder={`مبلغ التحويل ${payment.currency} *`}
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         className="w-full p-2 rounded-lg border bg-card"
@@ -211,6 +215,7 @@ function OrdersPage() {
           const orderSettings = resolveSettings(Object.entries(order.store_context && Object.keys(order.store_context).length ? order.store_context : settings).map(([key,value])=>({key,value})));
           const status = STATUS_LABELS[order.status] ?? { label: order.status, color: "bg-muted text-muted-foreground" };
           const receipt = order.payment_receipts?.[0];
+          const payment=legacyPaymentContext(order);
           return (
             <div key={order.id} data-order={order.id} className="print-invoice bg-card rounded-2xl border border-border shadow-sm p-4 space-y-3 text-xs">
               <div className="flex items-center gap-3"><img src={orderSettings.logo_url} alt="شعار المتجر" className="size-10 object-contain"/><strong>{orderSettings.store_name_ar}</strong><Button variant="outline" size="icon" className="print-hide ms-auto" aria-label="طباعة الفاتورة" title="طباعة الفاتورة" onClick={()=>{document.querySelectorAll('.print-invoice').forEach(el=>el.classList.toggle('print-hide',el.getAttribute('data-order')!==order.id));window.print();document.querySelectorAll('.print-invoice').forEach(el=>el.classList.remove('print-hide'));}}><Printer className="size-4"/></Button></div>
@@ -221,6 +226,8 @@ function OrdersPage() {
               <div className="text-[10px] text-muted-foreground">
                 {new Date(order.created_at).toLocaleString("ar-YE")}
               </div>
+              <p className="break-words">{paymentDescription(payment)}</p>
+              {order.payment_verified_at&&<p className="text-brand-primary font-bold">تم السداد — تم التحقق من وصول الأموال {new Date(order.payment_verified_at).toLocaleString('ar-YE')}</p>}
 
               <div className="space-y-1 border-t pt-2">
                 {order.order_items.map((item) => (

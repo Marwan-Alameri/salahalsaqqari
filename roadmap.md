@@ -1,5 +1,9 @@
 # Requested work
 
+- [x] Add mode-aware YER/SAR/Haseb choices and immutable payment snapshots with owner-controlled cross-currency acceptance; SAR remains disabled until a real destination is configured.
+- [x] Add redacted reference receipts and channel-aware extraction checks; pending submission cannot earn commission, direct approval is blocked, and audited owner confirmation records paid status. Rollback-only SAR submission/review tests passed.
+- [x] Align WhatsApp parameters with captured rate/channel and verified approved template shapes; 94 tests passed, owner settings and three reference images checked on desktop/mobile. Real fresh transfer acceptance and recipient delivery remain unverified: no live payment or notification was created.
+
 - [x] Add configurable wholesale threshold/rates and retail commission with immutable per-line financial snapshots; rollback-only SAR/credit/ledger and historical preservation checks passed.
 - [x] Add approved financial report filters and Arabic downloadable PDFs, including combined and individual credit statements; corrected Arabic word/number order during five-page visual PDF inspection.
 - [x] Verify commission boundaries, saved/reloaded/restored settings, four authenticated downloads and mobile layout; 74 tests passed. Populated live report/customer-account flows remain unavailable because no approved sales or credit accounts exist; multipage PDF formatting checked with local-only sample rows, without creating live business records.

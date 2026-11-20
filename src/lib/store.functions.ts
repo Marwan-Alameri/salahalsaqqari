@@ -6,7 +6,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeBankReference } from './payment';
 import { isPlatformRole, protectOrderPhone } from './order-privacy';
-import { invoiceParameters, merchantParameters } from './whatsapp-rules';
+import { paymentInvoiceParameters, paymentMerchantParameters } from './whatsapp-rules';
+import { legacyPaymentContext, paymentDescription } from './payment-context';
 
 import { z } from 'zod';
 
@@ -14,7 +15,7 @@ const createOrderSchema = z.object({
   items: z.array(z.object({ productId: z.string().uuid(), option: z.number().int().min(0).max(19).optional(), quantity: z.number().positive().max(100000).refine(v => Math.abs(v * 1000 - Math.round(v * 1000)) < 0.00001) })).min(1).max(100),
   customerName: z.string().trim().min(1).max(100), customerPhone: z.string().trim().regex(/^\+?[0-9]{9,15}$/),
   neighborhood: z.string().trim().min(1).max(100), street: z.string().trim().max(200).optional(), addressNotes: z.string().trim().max(500).optional(),
-  paymentMethod: z.enum(['haseb','kuraimi_account','credit']),
+  paymentMethod: z.enum(['haseb','kuraimi_account','kuraimi_sar','credit']),
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -50,15 +51,16 @@ export const createOrder = createServerFn({ method: "POST" })
       .select("key, value");
     if (settingsError) throw new Error('تم إنشاء الطلب، لكن تعذر تحميل إعدادات الإشعارات؛ راجع طلباتي');
     const config = resolveSettings(settings ?? []);
-    const sarRate = config.exchange_rate;
-    const payTitle = data.paymentMethod === 'credit' ? 'الشراء بالآجل المعتمد' : data.paymentMethod === "haseb" ? "حاسب / بنك الكريمي" : "حساب بالريال اليمني / بنك الكريمي";
+    const {data:captured,error:capturedError}=await supabaseAdmin.from('orders').select('payment_method,total_yer,payment_context,payment_destination,payment_recipient_name,store_context').eq('id',order.id).single();
+    if(capturedError||!captured)throw new Error('تم إنشاء الطلب؛ راجع طلباتي لوجهة السداد');
+    const payment=legacyPaymentContext(captured);
     const logs = [
       {
         order_id: order.id,
         template: config.whatsapp_invoice_template,
-        parameters: invoiceParameters(data.customerName, order.invoice_number, total, data.paymentMethod, payTitle, sarRate),
+        parameters: paymentInvoiceParameters(data.customerName, order.invoice_number, total, payment),
         recipient: data.customerPhone.trim(),
-        body: `فاتورة ${config.store_name_ar} ${order.invoice_number}: ${invoiceParameters(data.customerName, order.invoice_number, total, data.paymentMethod, payTitle, sarRate).join(' | ')}`,
+        body: `فاتورة ${config.store_name_ar} ${order.invoice_number}: ${paymentDescription(payment)}`,
       },
     ];
     const merchantPhones = JSON.parse(config.merchant_alert_phones) as string[];
@@ -66,25 +68,25 @@ export const createOrder = createServerFn({ method: "POST" })
       logs.push({
         order_id: order.id,
         template: config.whatsapp_merchant_template,
-        parameters: merchantParameters(order.invoice_number, data.customerName, total, sarRate),
+        parameters: paymentMerchantParameters(order.invoice_number, data.customerName, total, payment),
         recipient: merchantPhone,
-        body: `🔔 تنبيه: طلب جديد في المتجر!\n📄 رقم الفاتورة: ${order.invoice_number}\n👤 اسم العميل: ${data.customerName.trim()}\n💰 المبلغ المطلوب: ${total.toLocaleString()} ريال\n📌 حالة الدفع: بانتظار السند\nيرجى مطابقة التحويل مع حسابك البنكي قبل اعتماد الطلب من لوحة التحكم.`,
+        body: `طلب جديد ${order.invoice_number} — ${paymentDescription(payment)} — ${data.paymentMethod==='credit'?'شراء آجل معتمد، وليس سداداً نقدياً':'بانتظار السند ومطابقة وصول الأموال'}`,
       });
     }
     const { recordNotifications } = await import('./whatsapp.server');
     await recordNotifications(logs).catch(error => console.error("Order notification failed", error));
 
-    return order;
+    return {...order,payment_context:payment};
   });
 
 // رفع سند الدفع مع فحوصات مكافحة الاحتيال
 export const submitReceipt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({ orderId: z.string().uuid(), referenceNumber: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9٠-٩-]+$/), amountYer: z.number().int().positive(), imagePath: z.string().min(1).max(500) }).parse(input))
+  .inputValidator(input => z.object({ orderId: z.string().uuid(), referenceNumber: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9٠-٩-]+$/), amountYer: z.number().finite().positive(), imagePath: z.string().min(1).max(500) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     if (!data.imagePath.startsWith(`${userId}/`)) throw new Error('صورة سند السداد مطلوبة');
-    const { data: order, error } = await supabase.from('orders').select('id,invoice_number,user_id,status,total_yer,created_at,expires_at,payment_destination,payment_recipient_name').eq('id',data.orderId).single();
+    const { data: order, error } = await supabase.from('orders').select('id,invoice_number,user_id,status,total_yer,created_at,expires_at,payment_method,payment_context,store_context,payment_destination,payment_recipient_name').eq('id',data.orderId).single();
     if (error || !order || order.user_id !== userId) throw new Error('الطلب غير موجود');
     if (!['awaiting_payment','pending_payment'].includes(order.status)) throw new Error('الطلب لا يقبل سنداً جديداً');
     if (order.expires_at && Date.now() > new Date(order.expires_at).getTime()) throw new Error('انتهت مهلة السداد');
@@ -95,6 +97,8 @@ export const submitReceipt = createServerFn({ method: "POST" })
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(b => b.toString(16).padStart(2,'0')).join('');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const reference = normalizeBankReference(data.referenceNumber);
+    const payment=legacyPaymentContext(order);
+    if(data.amountYer!==payment.amount)throw new Error('مبلغ التحويل لا يطابق عملة السداد المثبتة في الطلب');
     const { data: duplicates, error: duplicateError } = await supabaseAdmin.from('payment_receipts').select('id').or(`image_sha256.eq.${hash},reference_number.eq.${reference.replace(/[^A-Z0-9-]/g,'')}`).limit(1);
     if (duplicateError) throw new Error('تعذر فحص تكرار السند');
     if (duplicates?.length) throw new Error('صورة السند أو رقم المرجع مستخدم مسبقاً');
@@ -103,9 +107,8 @@ export const submitReceipt = createServerFn({ method: "POST" })
     if (!apiKey) throw new Error('خدمة قراءة السندات غير مفعّلة');
     const extracted = await extractReceipt(bytes, image.type, apiKey);
     const { validateReceiptEvidence } = await import('./receipt-rules');
-    validateReceiptEvidence(extracted, { totalYer: order.total_yer, createdAt: order.created_at, destination: order.payment_destination || '', recipientName: order.payment_recipient_name || '', reference, now: Date.now() });
-    if (data.amountYer !== order.total_yer) throw new Error('مبلغ السند لا يطابق إجمالي الطلب');
-    const { error: insertError } = await supabaseAdmin.from('payment_receipts').insert({ order_id: order.id, reference_number: reference, amount_yer: order.total_yer, image_path: data.imagePath, image_sha256: hash, extracted_data: extracted, transfer_at: extracted.transferAt, status:'pending' });
+    validateReceiptEvidence(extracted, { totalYer: order.total_yer, createdAt: order.created_at, destination: payment.destination, recipientName: payment.recipientName, reference, now: Date.now(),method:payment.method,currency:payment.currency,paymentAmount:payment.amount });
+    const { error: insertError } = await supabaseAdmin.from('payment_receipts').insert({ order_id: order.id, reference_number: reference, amount_yer: order.total_yer,receipt_amount:payment.amount,receipt_currency:payment.currency, image_path: data.imagePath, image_sha256: hash, extracted_data: extracted, transfer_at: extracted.transferAt, status:'pending' });
     if (insertError) throw new Error(insertError.code === '23505' ? 'صورة السند أو رقم المرجع مستخدم مسبقاً' : insertError.message);
     // Use the status template: the new-order template incorrectly says awaiting a receipt.
     const { data: merchant, error: merchantError } = await supabaseAdmin.from('store_settings').select('value').eq('key','merchant_phone').maybeSingle();
@@ -124,7 +127,7 @@ export const getMyOrders = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data, error } = await supabase
       .from("orders")
-      .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,status,total_yer,courier_name,courier_phone,created_at,store_context,expires_at,payment_destination,payment_recipient_name,order_items(*),payment_receipts(id,reference_number,amount_yer,status,rejection_reason,created_at)")
+      .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,payment_context,payment_verified_at,status,total_yer,courier_name,courier_phone,created_at,store_context,expires_at,payment_destination,payment_recipient_name,order_items(*),payment_receipts(id,reference_number,amount_yer,receipt_amount,receipt_currency,status,rejection_reason,created_at)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -141,7 +144,7 @@ export const getAdminData = createServerFn({ method: "GET" })
     const [{ data: orders, error: oErr }, { data: products, error: pErr }, { data: categories }] = await Promise.all([
       supabase
         .from("orders")
-        .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,status,total_yer,courier_name,courier_phone,created_at,store_context,order_items(*),payment_receipts(*),order_financials(*)")
+        .select("id,invoice_number,user_id,customer_name,neighborhood,street,address_notes,payment_method,payment_context,payment_verified_at,payment_verified_by,payment_verification_reference,payment_destination,payment_recipient_name,status,total_yer,courier_name,courier_phone,created_at,store_context,order_items(*),payment_receipts(*),order_financials(*)")
         .order("created_at", { ascending: false }),
       supabase.from("products").select("*").order("created_at", { ascending: false }),
       supabase.from("categories").select("*").order("sort_order"),
@@ -228,19 +231,19 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
 // مراجعة سند الدفع (اعتماد / رفض)
 export const reviewReceipt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({receiptId:z.string().uuid(),decision:z.enum(['approved','rejected']),reason:z.string().trim().max(500).optional()}).parse(input))
+  .inputValidator(input => z.object({receiptId:z.string().uuid(),decision:z.enum(['approved','rejected']),reason:z.string().trim().max(500).optional(),fundsReceived:z.boolean().default(false),bankReference:z.string().trim().max(100).default('')}).superRefine((v,c)=>{if(v.decision==='approved'&&(!v.fundsReceived||v.bankReference.length<3))c.addIssue({code:'custom',message:'أكد وصول الأموال وأدخل مرجع المطابقة البنكية'});}).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertRole(supabase, userId, ["platform_owner", "store_owner"]);
 
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { error } = await supabaseAdmin.rpc('review_s_als_receipt', { _receipt_id: data.receiptId, _approved: data.decision === 'approved', _reason: data.reason ?? '' });
+    const { error } = await supabaseAdmin.rpc('review_s_als_payment', { _actor:userId,_receipt_id: data.receiptId, _approved: data.decision === 'approved',_funds_received:data.fundsReceived,_bank_reference:data.bankReference, _reason: data.reason ?? '' });
     if (error) throw new Error(error.message);
 
     const { data: order } = await supabase.from("payment_receipts").select("order_id").eq("id",data.receiptId).single();
     if (order) {
-      const { data: customer } = await supabaseAdmin.from("orders").select("id,customer_name,customer_phone,invoice_number").eq("id",order.order_id).single();
-      if(customer) { const { recordNotifications } = await import("./whatsapp.server"); await recordNotifications([{order_id:customer.id,template:"s_als_order_status_update",recipient:customer.customer_phone,parameters:[customer.customer_name,customer.invoice_number,data.decision==="approved"?"قيد التجهيز":"ملغي","يحدد لاحقاً"],body:data.decision==="approved"?"تم اعتماد السند وقيد التجهيز":"تم رفض السند وإلغاء الطلب"}]).catch(error=>console.error("Review notification failed",error)); }
+      const { data: customer } = await supabaseAdmin.from("orders").select("id,customer_name,customer_phone,invoice_number,payment_method,total_yer,payment_context,payment_destination,payment_recipient_name,store_context").eq("id",order.order_id).single();
+      if(customer) { const payment=legacyPaymentContext(customer); const state=data.decision==='approved'?`تم السداد بعد مطابقة وصول الأموال — ${paymentDescription(payment)} — قيد التجهيز`:'تم رفض السند وإلغاء الطلب'; const { recordNotifications } = await import("./whatsapp.server"); await recordNotifications([{order_id:customer.id,template:"s_als_order_status_update",recipient:customer.customer_phone,parameters:[customer.customer_name,customer.invoice_number,state,"يحدد لاحقاً"],body:state}]).catch(error=>console.error("Review notification failed",error)); }
     }
     return { ok: true };
   });

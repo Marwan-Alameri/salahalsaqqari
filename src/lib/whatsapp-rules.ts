@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { paymentDescription, type PaymentContext } from './payment-context';
+
+const capturedSar=(totalYer:number,c:PaymentContext)=>`${(totalYer/c.exchangeRate).toLocaleString('ar-YE',{maximumFractionDigits:2})} SAR (معادل حسابي؛ سعر الصرف المثبت: ${c.exchangeRate})`;
+export function paymentInvoiceParameters(name:string,invoice:string,totalYer:number,c:PaymentContext){return [name.trim(),invoice,String(totalYer),capturedSar(totalYer,c),paymentDescription(c)];}
+export function paymentMerchantParameters(invoice:string,name:string,totalYer:number,c:PaymentContext){return [invoice,name.trim(),String(totalYer),`${capturedSar(totalYer,c)} — ${paymentDescription(c)}`];}
 
 export const DEFAULT_SAR_RATE = 535;
 export const sarRateSchema = z.coerce.number().finite().positive().max(1000000);
