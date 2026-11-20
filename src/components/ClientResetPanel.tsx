@@ -18,7 +18,7 @@ export function ClientResetPanel({ onDone }: { onDone: () => void }) {
   const execute = async () => {
     if (purge === null) return;
     setBusy(true);
-    try { const r = await run({ data: { purgeCatalog: purge, confirmation: phrase } }); toast.success(`تمت التهيئة: حُذف ${r.orders ?? 0} طلب و${r.deletedUsers} حساب عميل`); setPhrase(''); await refetch(); onDone(); }
+    try { const r = await run({ data: { purgeCatalog: purge, confirmation: phrase } }); toast.success(`تمت التهيئة: حُذف ${(r as Record<string, number>)["orders"] ?? 0} طلب و${r.deletedUsers} حساب عميل`); setPhrase(''); await refetch(); onDone(); }
     catch (e) { toast.error(e instanceof Error ? e.message : 'تعذرت التهيئة'); } finally { setBusy(false); }
   };
   return <div className="takseeb-theme space-y-4 text-sm" dir="rtl">
