@@ -24,7 +24,7 @@ import { FirstVisitGuide } from "./FirstVisitGuide";
 import { DraggableWarningButton } from './DraggableWarningButton';
 import { Button } from '@/components/ui/button';
 import { AuthModal } from "@/components/AuthModal";
-import logoAsset from "@/assets/logo.png";
+
 import type { Session } from "@supabase/supabase-js";
 
 type Category = { id: string; name: string; icon: string | null; sort_order: number };
@@ -221,7 +221,7 @@ export default function StoreApp() {
         <div className="max-w-md mx-auto md:max-w-6xl px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md border border-[#15803D]/20 overflow-hidden">
-             <img src={logoAsset} alt={`شعار ${STORE.name}`} className="w-full h-full object-cover" />
+             <img src={STORE.logo} alt={`شعار ${STORE.name}`} className="w-full h-full object-cover" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">

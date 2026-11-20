@@ -26,10 +26,10 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { name: 'robots', content: 'noindex, nofollow' },
-      { title: "لوحة التحكم | صلاح السقاري " },
-      { name: "description", content: "لوحة تحكم متجر صلاح السقاري: الطلبات والمخزون والتقارير." },
-      { property: "og:title", content: "لوحة التحكم | صلاح السقاري" },
-      { property: 'og:description', content: 'إدارة الطلبات والسندات والمخزون وإعدادات صلاح السقاري.' },
+      { title: "لوحة التحكم | محلات صلاح السقاري" },
+      { name: "description", content: "لوحة تحكم محلات صلاح السقاري: الطلبات والمخزون والتقارير." },
+      { property: "og:title", content: "لوحة التحكم | محلات صلاح السقاري" },
+      { property: 'og:description', content: 'إدارة الطلبات والسندات والمخزون وإعدادات محلات صلاح السقاري.' },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -518,7 +518,7 @@ function ReportsTab() {
     if (!w) { toast.error("اسمح بفتح النوافذ المنبثقة لتنزيل التقرير"); return; }
     const esc = (v: unknown) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
     const rows = data.rows.map((r) => `<tr><td>${esc(r.invoice_number)}</td><td>${r.total_yer.toLocaleString()}</td><td>${(Number(r.commission_rate) * 100).toFixed(1)}%</td><td>${r.commission_yer.toLocaleString()}</td><td>${r.merchant_net_yer.toLocaleString()}</td><td>${esc(STATUS_LABELS[r.status] ?? r.status)}</td><td>${new Date(r.created_at).toLocaleDateString("ar-YE")}</td></tr>`).join("");
-    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مالي - صلاح السقاري ${new Date().toISOString().slice(0, 10)}</title><style>@page{size:A4;margin:12mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{color:#15803D;margin:0}p{color:#555}.cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;border:1px solid #ddd;border-radius:8px;padding:8px}.card b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#15803D;color:#fff}th,td{border:1px solid #ddd;padding:6px;text-align:right}tr{break-inside:avoid}</style></head><body><h1>التقرير المالي — صلاح السقاري</h1><p>الفترة: ${esc(from || "البداية")} إلى ${esc(to || "اليوم")} — تاريخ الإصدار: ${new Date().toLocaleString("ar-YE")}</p><div class="cards"><div class="card">عدد الفواتير<b>${data.totals.count}</b></div><div class="card">إجمالي المبيعات<b>${data.totals.sales.toLocaleString()} ريال</b></div><div class="card">عائد منصة تكسيب<b>${data.totals.commission.toLocaleString()} ريال</b></div><div class="card">صافي مستحق البقالة<b>${data.totals.merchantNet.toLocaleString()} ريال</b></div></div><table><thead><tr><th>الفاتورة</th><th>الإجمالي</th><th>العمولة</th><th>عائد تكسيب</th><th>صافي البقالة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows || '<tr><td colspan="7">لا توجد فواتير في هذه الفترة</td></tr>'}</tbody></table><p>بدعم وتشغيل منصة تكسيب للحلول الرقمية</p></body></html>`);
+    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مالي - محلات صلاح السقاري ${new Date().toISOString().slice(0, 10)}</title><style>@page{size:A4;margin:12mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{color:#15803D;margin:0}p{color:#555}.cards{display:flex;gap:8px;margin:12px 0}.card{flex:1;border:1px solid #ddd;border-radius:8px;padding:8px}.card b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#15803D;color:#fff}th,td{border:1px solid #ddd;padding:6px;text-align:right}tr{break-inside:avoid}</style></head><body><h1>التقرير المالي — محلات صلاح السقاري</h1><p>الفترة: ${esc(from || "البداية")} إلى ${esc(to || "اليوم")} — تاريخ الإصدار: ${new Date().toLocaleString("ar-YE")}</p><div class="cards"><div class="card">عدد الفواتير<b>${data.totals.count}</b></div><div class="card">إجمالي المبيعات<b>${data.totals.sales.toLocaleString()} ريال</b></div><div class="card">عائد منصة تكسيب<b>${data.totals.commission.toLocaleString()} ريال</b></div><div class="card">صافي مستحق البقالة<b>${data.totals.merchantNet.toLocaleString()} ريال</b></div></div><table><thead><tr><th>الفاتورة</th><th>الإجمالي</th><th>العمولة</th><th>عائد تكسيب</th><th>صافي البقالة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows || '<tr><td colspan="7">لا توجد فواتير في هذه الفترة</td></tr>'}</tbody></table><p>بدعم وتشغيل منصة تكسيب للحلول الرقمية</p></body></html>`);
     w.document.close();
     w.focus();
     setTimeout(() => w.print(), 300);
@@ -760,7 +760,7 @@ function AdminPage() {
       <header className="bg-white border-b border-[#15803D]/10 sticky top-0 z-40">
         <div className="max-w-md mx-auto md:max-w-5xl px-4 py-3 flex items-center justify-between">
           <div>
-            <h1 className="font-black text-[#15803D]">لوحة تحكم صلاح السقاري</h1>
+            <h1 className="font-black text-[#15803D]">لوحة تحكم محلات صلاح السقاري</h1>
             <p className="text-[10px] text-gray-400">
               {isOwner ? "مالك المنصة (تكسيب) — وصول كامل" : storeOwner ? 'مالك المتجر — إدارة المتجر' : 'مدير تشغيلي — تجهيز وشحن الطلبات'}
             </p>

@@ -17,7 +17,7 @@ export const Route = createFileRoute("/orders")({
     meta: [
       { name: 'robots', content: 'noindex, nofollow' },
       { title: `طلباتي | ${STORE.name}` },
-      { name: "description", content: "تابع طلباتك وارفع سندات الدفع في متجر صلاح السقاري." },
+      { name: "description", content: "تابع طلباتك وارفع سندات الدفع في محلات صلاح السقاري." },
       { property: "og:title", content: `طلباتي | ${STORE.name}` },
       { property: "og:description", content: "تابع طلباتك وارفع سندات الدفع." },
       { property: "og:type", content: "website" },

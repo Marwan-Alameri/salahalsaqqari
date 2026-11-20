@@ -1,5 +1,8 @@
 # Requested work
 
+- [ ] Verify connected target, grant requested platform owner, align branding/payment account, restore guide images, and verify admin/catalog.
+- [ ] List other accounts and deletion impacts; never delete before explicit confirmation.
+
 - [x] Audit current migrated store identity, RPC access, all 14 tables' RLS, both private buckets and all five test files (29/29).
 - [x] Add merchant-editable SAR exchange rate and create store-specific WhatsApp templates with correct parameters (Meta PENDING).
 - [x] Configure five-minute signed recovery/expiry callback; signed local requests and webhook deduplication verified.

@@ -4,7 +4,7 @@
 {"capability":"records","source":"previous Cloud database","outcome":"migrate","status":"pending","next_action":"user exports tables as CSV"},
 {"capability":"auth identities","source":"previous Cloud auth","outcome":"migrate","status":"pending","next_action":"user exports users list; owner role re-grant"},
 {"capability":"file storage","source":"receipts, product-images buckets","outcome":"migrate","status":"buckets created; files pending","next_action":"files from old project"},
-{"capability":"receipt guide images","source":"assets of old project","outcome":"migrate","status":"pending","next_action":"user re-uploads 4 guide images"},
+{"capability":"receipt guide images","source":"assets recovered from previous preview","outcome":"migrate","status":"recovered; importing into current project","next_action":"verify all four image links"},
 {"capability":"whatsapp","source":"WhatsApp connector + webhook","outcome":"preserve","status":"linked; three exact templates created, PENDING; local signed persistence and deduplication verified","next_action":"Meta approval; publish and confirm Incoming messages destination; verify recipient delivery"},
 {"capability":"scheduled recovery","source":"requested five-minute reconciliation","outcome":"preserve","status":"active managed schedule; signed callback verified locally; fair deferred send queue","next_action":"publish to activate production target; verify actual scheduled run"},
 {"capability":"SAR display","source":"requested exchange rate setting","outcome":"migrate","status":"implemented; stored 535 verified; 22500 rounds to 43; unit tests passed","next_action":"create/import authorized merchant account to verify settings save/read in UI; foreign currency settlement not implemented"},
