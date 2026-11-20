@@ -10,6 +10,7 @@ import { paymentInvoiceParameters, paymentMerchantParameters } from './whatsapp-
 import { legacyPaymentContext, paymentDescription } from './payment-context';
 
 import { z } from 'zod';
+import { merchantRecipients, deliveryLabel } from './client-rules';
 
 const createOrderSchema = z.object({
   items: z.array(z.object({ productId: z.string().uuid(), option: z.number().int().min(0).max(19).optional(), quantity: z.number().positive().max(100000).refine(v => Math.abs(v * 1000 - Math.round(v * 1000)) < 0.00001) })).min(1).max(100),
@@ -63,20 +64,22 @@ export const createOrder = createServerFn({ method: "POST" })
         body: `فاتورة ${config.store_name_ar} ${order.invoice_number}: ${paymentDescription(payment)}`,
       },
     ];
-    const merchantPhones = JSON.parse(config.merchant_alert_phones) as string[];
-    for (const merchantPhone of [...new Set(merchantPhones.length ? merchantPhones : [settings?.find(s => s.key === "merchant_phone")?.value].filter((v): v is string => !!v))]) {
+    const merchant = merchantRecipients(config, settings?.find(s => s.key === "merchant_phone")?.value);
+    if (merchant.warning) console.error('Merchant WhatsApp alert skipped:', merchant.warning);
+    const delivery = deliveryLabel(payment.salesMode, config.wholesale_delivery_mode);
+    for (const merchantPhone of merchant.phones) {
       logs.push({
         order_id: order.id,
         template: config.whatsapp_merchant_template,
         parameters: paymentMerchantParameters(order.invoice_number, data.customerName, total, payment),
         recipient: merchantPhone,
-        body: `طلب جديد ${order.invoice_number} — ${paymentDescription(payment)} — ${data.paymentMethod==='credit'?'شراء آجل معتمد، وليس سداداً نقدياً':'بانتظار السند ومطابقة وصول الأموال'}`,
+        body: `طلب جديد ${order.invoice_number} — ${paymentDescription(payment)} — ${delivery} — ${data.paymentMethod==='credit'?'شراء آجل معتمد، وليس سداداً نقدياً':'بانتظار السند ومطابقة وصول الأموال'}`,
       });
     }
     const { recordNotifications } = await import('./whatsapp.server');
     await recordNotifications(logs).catch(error => console.error("Order notification failed", error));
 
-    return {...order,payment_context:payment};
+    return {...order,payment_context:payment,merchant_warning:merchant.warning};
   });
 
 // رفع سند الدفع مع فحوصات مكافحة الاحتيال
@@ -111,11 +114,12 @@ export const submitReceipt = createServerFn({ method: "POST" })
     const { error: insertError } = await supabaseAdmin.from('payment_receipts').insert({ order_id: order.id, reference_number: reference, amount_yer: order.total_yer,receipt_amount:payment.amount,receipt_currency:payment.currency, image_path: data.imagePath, image_sha256: hash, extracted_data: extracted, transfer_at: extracted.transferAt, status:'pending' });
     if (insertError) throw new Error(insertError.code === '23505' ? 'صورة السند أو رقم المرجع مستخدم مسبقاً' : insertError.message);
     // Use the status template: the new-order template incorrectly says awaiting a receipt.
-    const { data: merchant, error: merchantError } = await supabaseAdmin.from('store_settings').select('value').eq('key','merchant_phone').maybeSingle();
+    const { data: rows, error: merchantError } = await supabaseAdmin.from('store_settings').select('key,value');
     if (merchantError) console.error('Receipt merchant notification settings unavailable', merchantError);
-    if (merchant?.value) {
+    const merchantTo = merchantRecipients(resolveSettings(rows ?? []), rows?.find(r=>r.key==='merchant_phone')?.value).phones[0];
+    if (merchantTo) {
       const { recordNotifications } = await import('./whatsapp.server');
-      await recordNotifications([{ order_id: order.id, template: 's_als_order_status_update', recipient: merchant.value, parameters: ['إدارة المتجر', order.invoice_number, 'سند قيد المراجعة؛ طابق كشف الحساب قبل الاعتماد', 'يحدد بعد اعتماد السداد'], body: `سند قيد المراجعة ${order.invoice_number}` }]).catch(error => console.error('Receipt notification failed', error));
+      await recordNotifications([{ order_id: order.id, template: 's_als_order_status_update', recipient: merchantTo, parameters: ['إدارة المتجر', order.invoice_number, 'سند قيد المراجعة؛ طابق كشف الحساب قبل الاعتماد', 'يحدد بعد اعتماد السداد'], body: `سند قيد المراجعة ${order.invoice_number}` }]).catch(error => console.error('Receipt notification failed', error));
     }
     return { ok:true };
   });

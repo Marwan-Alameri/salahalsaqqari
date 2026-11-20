@@ -667,6 +667,10 @@ export type Database = {
         Returns: number
       }
       product_pricing_rate: { Args: never; Returns: number }
+      reset_store_for_new_client: {
+        Args: { _actor: string; _purge_catalog: boolean }
+        Returns: Json
+      }
       reset_store_handover_data: { Args: never; Returns: number }
       review_s_als_payment: {
         Args: {

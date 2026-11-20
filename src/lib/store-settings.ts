@@ -38,9 +38,10 @@ export const settingSchemas = {
   whatsapp_merchant_template: z.string().regex(/^[a-z][a-z0-9_]{0,99}$/),
   whatsapp_status_template: z.string().regex(/^[a-z][a-z0-9_]{0,99}$/),
   google_site_verification: text, opening_hours: text,
+  merchant_whatsapp_phone: z.string().regex(/^(\+?\d{9,15})?$/), wholesale_delivery_mode: z.enum(['courier','free']),
 } as const;
 export type SettingKey = keyof typeof settingSchemas;
-export const PRIVATE_SETTING_KEYS = ['contact_phone', 'whatsapp_phone', 'email', 'branches', 'merchant_alert_phones', 'whatsapp_invoice_template', 'whatsapp_merchant_template', 'whatsapp_status_template', 'merchant_phone', 'whatsapp_sending_paused'] as const;
+export const PRIVATE_SETTING_KEYS = ['contact_phone', 'whatsapp_phone', 'email', 'branches', 'merchant_alert_phones', 'whatsapp_invoice_template', 'whatsapp_merchant_template', 'whatsapp_status_template', 'merchant_phone', 'whatsapp_sending_paused', 'merchant_whatsapp_phone'] as const;
 export const PUBLIC_SETTING_KEYS = Object.keys(settingSchemas).filter(key => !(PRIVATE_SETTING_KEYS as readonly string[]).includes(key));
 export const SETTINGS_DEFAULTS: Record<SettingKey, string> = {
   accept_yer_for_sar_enabled:'true', accept_sar_for_yer_enabled:'false',
@@ -57,6 +58,7 @@ export const SETTINGS_DEFAULTS: Record<SettingKey, string> = {
   contact_phone: '', whatsapp_phone: '', email: '', branches: '[]', merchant_alert_phones: '[]',
   whatsapp_invoice_template: 's_als_order_invoice', whatsapp_merchant_template: 's_als_merchant_order_alert', whatsapp_status_template: 's_als_order_status_update',
   google_site_verification: '', opening_hours: '',
+  merchant_whatsapp_phone: '', wholesale_delivery_mode: 'courier',
 };
 export function resolveSettings(rows: Array<{ key: string; value: string }>) {
   const raw = Object.fromEntries(rows.map(r => [r.key, r.value]));

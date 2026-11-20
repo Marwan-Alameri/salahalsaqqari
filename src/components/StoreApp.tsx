@@ -1,3 +1,4 @@
+import { modeHeaderLabel, deliveryLabel } from '@/lib/client-rules';
 import { enabledModes, productMatches, productBaseYer, optionStockUnits, type SalesMode, type PriceOption } from '@/lib/product-rules';
 import { commissionQuote, commissionRate } from '@/lib/commission-rules';
 import { availablePaymentMethods, PAYMENT_LABELS, paymentAmount, paymentDescription, type PaymentContext, type PaymentMethod } from '@/lib/payment-context';
@@ -240,7 +241,7 @@ export default function StoreApp() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <h1 className="text-sm sm:text-base md:text-lg font-black text-brand-secondary break-words">{settings.store_name_ar}</h1>
                 <span className="bg-brand-accent text-brand-dark text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">
-                  تجزئة تعز
+                  {modeHeaderLabel(activeMode)}
                  </span>
 
               </div>
@@ -294,7 +295,7 @@ export default function StoreApp() {
           <div className="max-w-md mx-auto md:max-w-6xl flex items-center justify-between text-foreground">
             <span className="flex items-center gap-1 text-[11px] font-semibold">
               <Truck className="w-3.5 h-3.5 text-brand-primary" />
-              توصيل مجاني
+              {deliveryLabel(activeMode, settings.wholesale_delivery_mode)}
             </span>
             {session && (
               <Link to="/orders" className="text-brand-primary font-bold text-[10px] flex items-center gap-1">
@@ -638,7 +639,7 @@ export default function StoreApp() {
               <div className="p-4 bg-muted border-t space-y-2">
                 <div className="flex justify-between text-xs font-bold text-muted-foreground">
                   <span>التوصيل:</span>
-                  <span className="text-brand-primary">مجاناً 🚚</span>
+                  <span className="text-brand-primary">{deliveryLabel(cartMode, settings.wholesale_delivery_mode)} 🚚</span>
                 </div>
                 <div className="flex justify-between font-bold text-sm">
                   <span>الإجمالي:</span>

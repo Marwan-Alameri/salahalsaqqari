@@ -59,3 +59,6 @@ use the editor.
 - Product price choices live in products.price_options (label + base price); the order RPC derives stock units as option price / product base price. Product photos use a private bucket with long-lived signed URLs because the workspace blocks public buckets.
 - Order/profile phone columns have no authenticated SELECT grant; only verified platform roles receive order phones from the server, while bot sends read them privately through the service client.
 - Customer display numbers use an immutable profile sequence, distinct from auth UUIDs; invoice generation uses a collision-checking sequence so historical invoices are never renamed.
+
+- New-client reset runs only via an owner-verified server function calling a service-only RPC with a typed confirmation phrase; owner accounts and settings are kept, storage and auth users are cleaned server-side.
+- Merchant WhatsApp recipients come from store settings first; legacy keys apply only when settings are empty, so each client sets its own number.

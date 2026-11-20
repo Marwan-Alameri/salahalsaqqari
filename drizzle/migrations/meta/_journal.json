@@ -78,6 +78,13 @@
       "when": 1795161768775,
       "tag": "0010_validate_yer_sar_bank_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795165126146,
+      "tag": "0011_new_client_reset_and_delivery_settings",
+      "breakpoints": true
     }
   ]
 }

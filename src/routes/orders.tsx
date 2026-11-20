@@ -1,3 +1,4 @@
+import { deliveryLabel } from '@/lib/client-rules';
 import { STORE } from "@/config/store";
 import { legacyPaymentContext, paymentDescription } from '@/lib/payment-context';
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -240,7 +241,7 @@ function OrdersPage() {
                 ))}
                 <div className="flex justify-between text-muted-foreground pt-1">
                   <span>التوصيل</span>
-                  <span className="text-brand-primary font-bold">مجاناً 🚚</span>
+                  <span className="text-brand-primary font-bold">{deliveryLabel(legacyPaymentContext(order).salesMode, settings.wholesale_delivery_mode)} 🚚</span>
                 </div>
                 <div className="flex justify-between font-black text-sm pt-1 border-t">
                   <span>الإجمالي</span>

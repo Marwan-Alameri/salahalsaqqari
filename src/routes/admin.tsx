@@ -28,6 +28,7 @@ import { sendPendingWhatsApp } from '@/lib/whatsapp.functions';
 import { Button } from '@/components/ui/button';
 import { CreditPanel } from '@/components/CreditPanel';
 import { UsersPanel } from '@/components/UsersPanel';
+import { ClientResetPanel } from '@/components/ClientResetPanel';
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
@@ -743,6 +744,7 @@ function AdminPage() {
           { id: "users", label: "المستخدمون والصلاحيات" },
         ]
       : []),
+    ...(storeOwner && data?.canManageSettings ? [{ id: 'reset', label: 'تهيئة لعميل جديد' }] : []),
   ];
 
   return (
@@ -785,6 +787,7 @@ function AdminPage() {
         {data && isOwner && tab === "whatsapp" && <WhatsappTab logs={data.whatsappLogs} />}
         {data && isOwner && tab === 'users' && <UsersPanel />}
         {data && storeOwner && tab === 'credit' && <CreditPanel role={data.role}/>}
+        {data && storeOwner && data.canManageSettings && tab === 'reset' && <ClientResetPanel onDone={refresh}/>}
       </main>
     </div>
   );

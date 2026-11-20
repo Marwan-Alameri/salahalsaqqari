@@ -28,4 +28,4 @@ Disallow: /admin
 Disallow: /orders
 Disallow: /api/
 
-Sitemap: https://salah_al-saqqari.lovable.app/sitemap.xml
+Sitemap: https://salahalsaqqari.lovable.app/sitemap.xml
