@@ -1,14 +1,16 @@
 # Requested work
 
-- [ ] Verify connected target, grant requested platform owner, align branding/payment account, restore guide images, and verify admin/catalog.
-- [ ] List other accounts and deletion impacts; never delete before explicit confirmation.
+- [x] Verify connected target, grant requested platform owner, align branding/payment account, restore guide images, and verify admin/catalog (19 products, settings save/read verified).
+- [x] List other accounts and deletion impacts: zero other accounts; no users deleted. Any future deletion requires a fresh list and explicit confirmation.
 
 - [x] Audit current migrated store identity, RPC access, all 14 tables' RLS, both private buckets and all five test files (29/29).
 - [x] Add merchant-editable SAR exchange rate and create store-specific WhatsApp templates with correct parameters (Meta PENDING).
 - [x] Configure five-minute signed recovery/expiry callback; signed local requests and webhook deduplication verified.
-- [ ] Verify authenticated settings round-trip and customer checkout (blocked: this migrated project has no registered users).
+- [x] Verify authenticated settings round-trip for the requested owner.
+- [ ] Verify new customer checkout end to end (not exercised during identity/admin alignment; existing owner has one order).
 - [ ] Verify scheduled production execution and real WhatsApp callback/delivery (blocked: publication, Incoming messages destination confirmation, Meta template approval).
-- [ ] Restore four receipt guide images (confirmed 404; needs original file uploads).
+- [x] Restore four receipt guide images from the original preview into current-project assets; all four render successfully.
+- [ ] Replace missing water-product photo with the real item photo (blocked: user-supplied photo; invalid 404 URL removed, product retained with default icon).
 
 - [x] Restrict customer phone visibility to platform admins, add stable sequential customer numbers and start new invoices at HLM-1 without changing existing invoices; privacy and numbering tests passed.
 - [x] Make the collapsed warning button draggable and verify restoring the bar on desktop and mobile.

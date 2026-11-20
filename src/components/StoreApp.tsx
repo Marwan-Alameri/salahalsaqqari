@@ -106,7 +106,7 @@ export default function StoreApp() {
     },
   });
 
-  const { data: products = [] } = useQuery({
+  const { data: products = [], isPending: productsLoading, error: productsError, refetch: reloadProducts } = useQuery({
     queryKey: ["products"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -372,6 +372,16 @@ export default function StoreApp() {
         </div>
 
         {/* المنتجات */}
+        {productsError ? (
+          <div role="alert" className="py-6 text-center text-destructive space-y-2">
+            <p>تعذر تحميل المنتجات</p>
+            <Button variant="outline" onClick={() => reloadProducts()}>إعادة المحاولة</Button>
+          </div>
+        ) : productsLoading ? (
+          <p role="status" className="py-6 text-center text-muted-foreground">جارٍ تحميل المنتجات...</p>
+        ) : filteredProducts.length === 0 ? (
+          <p role="status" className="py-6 text-center text-muted-foreground">{products.length ? 'لا توجد منتجات مطابقة' : 'لا توجد منتجات متاحة حالياً'}</p>
+        ) : null}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {filteredProducts.map((product) => {
             const isOut = product.stock <= 0;

@@ -31,6 +31,8 @@ use the editor.
 
 ## Architecture
 
+- UI branding and canonical site links derive from the shared STORE configuration; its logo uses a project-owned asset pointer to avoid inconsistent names and cross-project media dependencies.
+
 - Orders are created through a service-only transactional database RPC called by authenticated server functions; prices derive from base product prices, fractional stock is locked, financials are isolated, and expired reservations are released atomically to prevent tampering and double-selling.
 - Roles live in public.user_roles; platform_owner is a legacy platform-admin alias, store_owner manages store finances and settings, and store_manager is operational only; server role checks and RLS enforce all privileges.
 - The merchant phone in `store_settings` (`is_public = false`) is server-only; customer-facing UI must never show store contact details — support is "منصة تكسيب" only.
