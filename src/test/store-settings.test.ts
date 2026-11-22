@@ -7,6 +7,7 @@ describe('white label store settings', () => {
   it('settlement defaults to YER',()=>expect(SETTINGS_DEFAULTS.primary_currency).toBe('YER'));
   it('defaults reservation to thirty minutes',()=>expect(SETTINGS_DEFAULTS.reservation_minutes).toBe('30'));
   it('accepts platform owners',()=>expect(canManageSettings('platform_owner')).toBe(true));
+  it('accepts platform administrators',()=>expect(canManageSettings('platform_admin')).toBe(true));
   it('accepts store owners',()=>expect(canManageSettings('store_owner')).toBe(true));
   it('rejects order managers',()=>expect(canManageSettings('store_manager')).toBe(false));
   it('rejects customers',()=>expect(canManageSettings('customer')).toBe(false));

@@ -85,6 +85,27 @@
       "when": 1795165126146,
       "tag": "0011_new_client_reset_and_delivery_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795331728267,
+      "tag": "0012_role_scoped_administration_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795331813547,
+      "tag": "0013_operational_manager_inventory_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795331869118,
+      "tag": "0014_platform_admin_full_access_guards",
+      "breakpoints": true
     }
   ]
 }

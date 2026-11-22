@@ -5,11 +5,11 @@ import { RESET_CONFIRM_PHRASE } from './client-rules';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function assertOwner(supabase: any, userId: string) {
-  for (const role of ['platform_owner', 'platform_admin', 'store_owner'] as const) {
+  for (const role of ['platform_owner', 'platform_admin'] as const) {
     const { data } = await supabase.rpc('has_role', { _user_id: userId, _role: role });
     if (data === true) return;
   }
-  throw new Error('هذه الأداة متاحة لمالك المتجر أو المنصة فقط');
+  throw new Error('هذه الأداة متاحة لمسؤول منصة تكسيب فقط');
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function listAll(storage: any, bucket: string, prefix = ''): Promise<string[]> {

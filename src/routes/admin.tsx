@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { CreditPanel } from '@/components/CreditPanel';
 import { UsersPanel } from '@/components/UsersPanel';
 import { ClientResetPanel } from '@/components/ClientResetPanel';
+import { adminSections } from '@/lib/admin-permissions';
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
@@ -735,7 +736,8 @@ function AdminPage() {
   const storeOwner = isOwner || data?.role === 'store_owner';
   const tabs = [
     { id: "orders", label: "الطلبات" },
-    ...(storeOwner ? [{ id: "products", label: "المنتجات والمخزون" },{id:'credit',label:'حسابات الآجل'}, ...(!isOwner?[{id:'reports',label:'مبيعات المتجر'},...(data?.canManageSettings?[{id:'settings',label:'إعدادات المتجر'}]:[])]:[])] : []),
+    { id: "products", label: "المنتجات والمخزون" },
+    ...(storeOwner ? [{id:'credit',label:'حسابات الآجل'}, ...(!isOwner?[{id:'reports',label:'مبيعات المتجر'},...(data?.canManageSettings?[{id:'settings',label:'إعدادات المتجر'}]:[])]:[])] : []),
     ...(isOwner
       ? [
           { id: "reports", label: "التقارير المالية" },
@@ -744,8 +746,9 @@ function AdminPage() {
           { id: "users", label: "المستخدمون والصلاحيات" },
         ]
       : []),
-    ...(storeOwner && data?.canManageSettings ? [{ id: 'reset', label: 'تهيئة لعميل جديد' }] : []),
-  ];
+    ...(isOwner ? [{ id: 'reset', label: 'تهيئة لعميل جديد' }] : []),
+  ].filter(t => adminSections(data?.role ?? '').includes(t.id));
+  const activeTab = tabs.some(t => t.id === tab) ? tab : 'orders';
 
   return (
     <div className="min-h-screen bg-background pb-10" dir="rtl">
@@ -763,13 +766,13 @@ function AdminPage() {
           </Link>
         </div>
         <div className="max-w-md mx-auto md:max-w-5xl px-4 pb-2 flex gap-2 overflow-x-auto">
-          {data?.canManageSar && <Button asChild variant="outline" size="sm"><Link to="/saudi-riyal">الريال السعودي</Link></Button>}
+          {storeOwner && data?.canManageSar && <Button asChild variant="outline" size="sm"><Link to="/saudi-riyal">الريال السعودي</Link></Button>}
           {tabs.map((t) => (
             <Button variant="unstyled"
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap ${
-                tab === t.id ? "bg-brand-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                activeTab === t.id ? "bg-brand-primary text-primary-foreground" : "bg-muted text-muted-foreground"
               }`}
             >
               {t.label}
@@ -778,16 +781,16 @@ function AdminPage() {
         </div>
       </header>
 
-      <main className={`${["reports","settings","whatsapp","users"].includes(tab) ? "takseeb-theme" : ""} max-w-md mx-auto md:max-w-5xl px-3 pt-4`}>
+      <main className={`${["reports","settings","whatsapp","users"].includes(activeTab) ? "takseeb-theme" : ""} max-w-md mx-auto md:max-w-5xl px-3 pt-4`}>
         {isLoading && <p className="text-center text-muted-foreground text-xs py-10">جارٍ التحميل...</p>}
-        {data && tab === "orders" && <OrdersTab orders={data.orders} role={data.role} refresh={refresh} />}
-        {data && tab === "products" && <ProductsTab products={data.products} categories={data.categories} refresh={refresh} />}
-        {data && storeOwner && tab === "reports" && <ReportsTab />}
-        {data && data.canManageSettings && tab === "settings" && <StoreSettingsPanel rows={data.settings} onSaved={refresh}/>}
-        {data && isOwner && tab === "whatsapp" && <WhatsappTab logs={data.whatsappLogs} />}
-        {data && isOwner && tab === 'users' && <UsersPanel />}
-        {data && storeOwner && tab === 'credit' && <CreditPanel role={data.role}/>}
-        {data && storeOwner && data.canManageSettings && tab === 'reset' && <ClientResetPanel onDone={refresh}/>}
+        {data && activeTab === "orders" && <OrdersTab orders={data.orders} role={data.role} refresh={refresh} />}
+        {data && activeTab === "products" && <ProductsTab products={data.products} categories={data.categories} refresh={refresh} />}
+        {data && storeOwner && activeTab === "reports" && <ReportsTab />}
+        {data && data.canManageSettings && activeTab === "settings" && <StoreSettingsPanel rows={data.settings} role={data.role} onSaved={refresh}/>}
+        {data && isOwner && activeTab === "whatsapp" && <WhatsappTab logs={data.whatsappLogs} />}
+        {data && isOwner && activeTab === 'users' && <UsersPanel />}
+        {data && storeOwner && activeTab === 'credit' && <CreditPanel role={data.role}/>}
+        {data && isOwner && activeTab === 'reset' && <ClientResetPanel onDone={refresh}/>}
       </main>
     </div>
   );

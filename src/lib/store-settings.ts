@@ -87,4 +87,4 @@ export function formatStoreAmount(totalYer: number, settings: Record<SettingKey,
     : [settings.show_yer === 'true' ? yer : '', settings.show_sar === 'true' ? sar : ''];
   return parts.filter(Boolean).join(' / ') || yer;
 }
-export function canManageSettings(role: string) { return role === 'platform_owner' || role === 'store_owner'; }
+export function canManageSettings(role: string) { return role === 'platform_owner' || role === 'platform_admin' || role === 'store_owner'; }

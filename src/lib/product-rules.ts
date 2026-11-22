@@ -12,7 +12,7 @@ export const productSaleSchema = z.object({
 }).superRefine((v, ctx) => {
   if (v.pricingCurrency === 'SAR' && (v.salesMode !== 'wholesale' || !v.priceSar)) ctx.addIssue({ code: 'custom', message: 'السعر السعودي متاح لمنتجات الجملة بسعر موجب' });
 });
-export function canManageSar(roles: readonly string[]) { return roles.some(r => r === 'platform_owner' || r === 'store_owner'); }
+export function canManageSar(roles: readonly string[]) { return roles.some(r => r === 'platform_owner' || r === 'platform_admin' || r === 'store_owner'); }
 export function enabledModes(settings: { retail_enabled: string; wholesale_enabled: string }): SalesMode[] {
   return [...(settings.retail_enabled === 'true' ? ['retail' as const] : []), ...(settings.wholesale_enabled === 'true' ? ['wholesale' as const] : [])];
 }

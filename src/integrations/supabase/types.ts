@@ -612,6 +612,11 @@ export type Database = {
         Args: { _fx: number; _items: Json; _method: string; _total: number }
         Returns: Json
       }
+      can_edit_store_setting: {
+        Args: { _key: string; _user: string }
+        Returns: boolean
+      }
+      can_manage_inventory: { Args: { _user: string }; Returns: boolean }
       can_manage_store_settings: { Args: { _user: string }; Returns: boolean }
       claim_whatsapp_send: { Args: { _id: string }; Returns: boolean }
       commission_percentage: {

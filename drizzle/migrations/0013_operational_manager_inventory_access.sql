@@ -1,0 +1,10 @@
+CREATE OR REPLACE FUNCTION public.can_manage_inventory(_user uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT public.is_store_owner(_user) OR public.has_role(_user,'store_manager') $$;
+REVOKE ALL ON FUNCTION public.can_manage_inventory(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.can_manage_inventory(uuid) TO authenticated,service_role;
+ALTER POLICY "Managers manage products" ON public.products USING (public.can_manage_inventory(auth.uid())) WITH CHECK (public.can_manage_inventory(auth.uid()));
+ALTER POLICY "Managers read all products" ON public.products USING (public.can_manage_inventory(auth.uid()));
+ALTER POLICY "Managers manage categories" ON public.categories USING (public.can_manage_inventory(auth.uid())) WITH CHECK (public.can_manage_inventory(auth.uid()));
+ALTER POLICY "Store owners upload product images" ON storage.objects WITH CHECK (bucket_id='product-images' AND public.can_manage_inventory(auth.uid()));
+ALTER POLICY "Store owners update product images" ON storage.objects USING (bucket_id='product-images' AND public.can_manage_inventory(auth.uid())) WITH CHECK (bucket_id='product-images' AND public.can_manage_inventory(auth.uid()));
+ALTER POLICY "Store owners delete product images" ON storage.objects USING (bucket_id='product-images' AND public.can_manage_inventory(auth.uid()));
+ALTER POLICY "Store owners read product images" ON storage.objects USING (bucket_id='product-images' AND public.can_manage_inventory(auth.uid()));

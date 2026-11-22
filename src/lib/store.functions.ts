@@ -11,6 +11,7 @@ import { legacyPaymentContext, paymentDescription } from './payment-context';
 
 import { z } from 'zod';
 import { merchantRecipients, deliveryLabel } from './client-rules';
+import { canEditSetting, isPlatformAdmin } from './admin-permissions';
 
 const createOrderSchema = z.object({
   items: z.array(z.object({ productId: z.string().uuid(), option: z.number().int().min(0).max(19).optional(), quantity: z.number().positive().max(100000).refine(v => Math.abs(v * 1000 - Math.round(v * 1000)) < 0.00001) })).min(1).max(100),
@@ -168,13 +169,11 @@ export const getAdminData = createServerFn({ method: "GET" })
     }> = [];
     if (role !== "store_manager") {
       const { data: s } = await supabase.from("store_settings").select("*");
-      settings = s ?? [];
-      const { data: w } = await supabase
-        .from("whatsapp_logs")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      whatsappLogs = role === "store_owner" ? [] : w ?? [];
+      settings = (s ?? []).filter(row => canEditSetting(role, row.key));
+      if (isPlatformAdmin(role)) {
+        const { data: w } = await supabase.from("whatsapp_logs").select("*").order("created_at", { ascending: false }).limit(100);
+        whatsappLogs = w ?? [];
+      }
     }
 
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -258,7 +257,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
   .inputValidator(input => z.object({id:z.string().uuid().optional(),name:z.string().trim().min(1).max(200),categoryId:z.string().uuid().nullable().optional(),unitType:z.string().trim().min(1).max(50),priceYer:z.number().int().min(0).max(100000000),stock:z.number().min(0).max(1000000),imageUrl:z.union([z.string().url(),z.literal('')]).optional(),isOffer:z.boolean().optional(),priceOptions:z.array(z.object({label:z.string().trim().min(1).max(40),priceYer:z.number().int().min(1).max(100000000),priceSar:z.number().positive().optional(),stockUnits:z.number().positive().max(100000).optional()})).max(20).optional(),isActive:z.boolean().optional(),lowStockThreshold:z.number().int().min(0).optional()}).and(productSaleSchema).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    await assertRole(supabase, userId, ["platform_owner", "store_owner"]);
+    await assertRole(supabase, userId, ["platform_owner", "store_owner", "store_manager"]);
     if (!data.name?.trim() || !(Number(data.priceYer) >= 0)) throw new Error("بيانات المنتج غير مكتملة");
 
     if (data.pricingCurrency === 'SAR') {
@@ -294,7 +293,7 @@ export const deleteProduct = createServerFn({ method: "POST" })
   .inputValidator((input: { id: string }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    await assertRole(supabase, userId, ["platform_owner", "store_owner"]);
+    await assertRole(supabase, userId, ["platform_owner", "store_owner", "store_manager"]);
     const { error } = await supabase.from("products").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -307,6 +306,8 @@ export const updateStoreSettings = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const { data: allowed, error: roleError } = await context.supabase.rpc('can_manage_store_settings', { _user: context.userId });
     if (roleError || allowed !== true) throw new Error('لا تملك صلاحية حفظ إعدادات المتجر');
+    const role = await assertRole(context.supabase, context.userId, ['platform_owner', 'store_owner']);
+    if (data.settings.some(row => !canEditSetting(role, row.key))) throw new Error('لا تملك صلاحية تعديل هذه الإعدادات');
     const rows = validateSettings(data.settings);
     const { error } = await context.supabase.rpc('save_store_settings', { _settings: rows });
     if (error) throw new Error(`تعذر حفظ الإعدادات: ${error.message}`);
@@ -357,15 +358,18 @@ export const getFinancialReport = createServerFn({ method: "POST" })
 export const manageCredit = createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
  .inputValidator(input=>z.object({userId:z.string().uuid(),action:z.enum(["request","approve","reject","disable","repay"]),amount:z.number().int().min(0).max(100000000),reference:z.string().trim().max(100).default(""),requestId:z.string().uuid().optional()}).parse(input))
  .handler(async({data,context})=>{ await assertRole(context.supabase,context.userId,data.action==="request"?["platform_owner","store_owner"]:["platform_owner"]); const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {error}=await supabaseAdmin.rpc("manage_credit",{_actor:context.userId,_user:data.userId,_action:data.action,_amount:data.amount,_reference:data.reference,...(data.requestId?{_request:data.requestId}:{})}); if(error)throw new Error(error.message); return {ok:true}; });
-export const getCreditData = createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{ const [accounts,ledger,requests]=await Promise.all([context.supabase.from("credit_accounts").select("*"),context.supabase.from("credit_ledger").select("*,orders(invoice_number)").order("id",{ascending:false}),context.supabase.from("credit_requests").select("*").order("created_at",{ascending:false})]); if(accounts.error||ledger.error||requests.error)throw new Error("تعذر تحميل كشف الحساب"); return {accounts:accounts.data??[],ledger:ledger.data??[],requests:requests.data??[]}; });
+export const getCreditData = createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+ const { data: roles, error: roleError } = await context.supabase.from('user_roles').select('role').eq('user_id',context.userId);
+ if (roleError || ((roles ?? []).some(r => r.role === 'store_manager') && !(roles ?? []).some(r => isPlatformAdmin(r.role) || r.role === 'store_owner'))) throw new Error('لا تملك صلاحية حسابات الآجل');
+ const [accounts,ledger,requests]=await Promise.all([context.supabase.from("credit_accounts").select("*"),context.supabase.from("credit_ledger").select("*,orders(invoice_number)").order("id",{ascending:false}),context.supabase.from("credit_requests").select("*").order("created_at",{ascending:false})]); if(accounts.error||ledger.error||requests.error)throw new Error("تعذر تحميل كشف الحساب"); return {accounts:accounts.data??[],ledger:ledger.data??[],requests:requests.data??[]}; });
 
 const MANAGED_ROLES = ["platform_admin", "store_owner", "store_manager"] as const;
 
-// قائمة المستخدمين: مالك المتجر يرى الأسماء والبريد لاختيار العميل، ومسؤول المنصة يرى الأدوار أيضاً
+// إدارة المستخدمين متاحة لمسؤولي المنصة فقط؛ اختيار عملاء الآجل له مسار محدود مستقل.
 export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const role = await assertRole(context.supabase, context.userId, ["platform_owner", "store_owner"]);
+    const role = await assertRole(context.supabase, context.userId, ["platform_owner"]);
     const platform = role === "platform_owner" || role === "platform_admin";
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
@@ -401,3 +405,12 @@ export const setUserRole = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+// Customer picker for credit operations; never exposes auth accounts, phones or roles.
+export const getCreditCustomers = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  await assertRole(context.supabase, context.userId, ['platform_owner', 'store_owner']);
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data, error } = await supabaseAdmin.from('profiles').select('id,full_name,customer_number');
+  if (error) throw new Error('تعذر تحميل أسماء العملاء');
+  return (data ?? []).map(p => ({ id: p.id, name: p.full_name ?? '', customerNumber: p.customer_number, email: '' }));
+});

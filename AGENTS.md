@@ -31,6 +31,8 @@ use the editor.
 
 ## Architecture
 
+- Shared role/section/key allowlists drive admin views and server checks; inventory RLS includes operational managers while credit customer selection stays separate from platform user administration.
+
 - New checkout commissions use saved rates on base YER totals and immutable per-line currency/rate snapshots; reports never reprice history.
 - Arabic PDFs use browser-shaped text images in pdfmake with a licensed font and prepared blobs; this preserves RTL numbers and mobile download activation.
 
@@ -38,7 +40,7 @@ use the editor.
 - Bank receipt examples use nullable owned-asset slots, never empty image URLs; navigation screenshots are not presented as valid payment receipts.
 - Product sales modes and source currency are additive; SAR wholesale prices convert at checkout under stock locks, explicit unit factors override legacy price-ratio stock, and the SAR page verifies exact owner roles server-side.
 
-- White-label values use validated store_settings and a React Query provider with STORE/owned-asset fallbacks; public reads use an explicit safe allowlist, while only platform_owner/store_owner may save atomically through RLS.
+- White-label values use validated store_settings and a React Query provider; role/key allowlists guard atomic saves in server handlers and database triggers to prevent hidden-field writes.
 - New orders capture immutable store/payment contexts, channel, beneficiary, currency, payable amount and rate; internal financials remain YER while receipt review may accept captured SAR amounts.
 
 - Orders are created through a service-only transactional database RPC called by authenticated server functions; prices derive from base product prices, fractional stock is locked, financials are isolated, and expired reservations are released atomically to prevent tampering and double-selling.
@@ -60,5 +62,5 @@ use the editor.
 - Order/profile phone columns have no authenticated SELECT grant; only verified platform roles receive order phones from the server, while bot sends read them privately through the service client.
 - Customer display numbers use an immutable profile sequence, distinct from auth UUIDs; invoice generation uses a collision-checking sequence so historical invoices are never renamed.
 
-- New-client reset runs only via an owner-verified server function calling a service-only RPC with a typed confirmation phrase; owner accounts and settings are kept, storage and auth users are cleaned server-side.
+- New-client reset requires platform verification in both the server function and service-only RPC; a typed phrase guards deletion while owner accounts and settings are kept.
 - Merchant WhatsApp recipients come from store settings first; legacy keys apply only when settings are empty, so each client sets its own number.

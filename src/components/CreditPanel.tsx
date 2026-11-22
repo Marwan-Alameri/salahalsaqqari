@@ -3,7 +3,7 @@ import { useStoreSettings } from '@/hooks/use-store-settings';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { getCreditData, manageCredit, listUsers } from '@/lib/store.functions';
+import { getCreditData, manageCredit, getCreditCustomers } from '@/lib/store.functions';
 import { Button } from '@/components/ui/button';
 
 export function CreditPanel({ role = 'customer' }: { role?: string }) {
@@ -11,7 +11,7 @@ export function CreditPanel({ role = 'customer' }: { role?: string }) {
  const owner = platform || role === 'store_owner';
  const [userId,setUserId]=useState(''); const [amount,setAmount]=useState(''); const [reference,setReference]=useState('');
  const {data,refetch,error}=useQuery({queryKey:['credit-statement'],queryFn:()=>getCreditData(),refetchInterval:5000,refetchIntervalInBackground:true});
- const {data:users=[]}=useQuery({queryKey:['users-list'],queryFn:()=>listUsers(),enabled:owner,refetchInterval:5000});
+ const {data:users=[]}=useQuery({queryKey:['credit-customers'],queryFn:()=>getCreditCustomers(),enabled:owner,refetchInterval:5000});
  const who=(id:string)=>{const u=users.find(x=>x.id===id);return u?`#${u.customerNumber??'—'} — ${u.name||'بدون اسم'} — ${u.email}`:'عميل';};
  const settings=useStoreSettings();
  const statement=useMemo(()=>data?{

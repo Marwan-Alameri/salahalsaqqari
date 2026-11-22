@@ -1,5 +1,7 @@
 # Requested work
 
+- [x] Enforce platform/store-owner/manager sections, restricted settings writes and direct-access denial; 112 tests and rollback-only database permission checks passed. Platform session verified in browser; owner/manager presentation checked through role simulation without altering accounts or business records.
+
 - [x] Add mode-aware YER/SAR/Haseb choices and immutable payment snapshots with owner-controlled cross-currency acceptance; SAR remains disabled until a real destination is configured.
 - [x] Add redacted reference receipts and channel-aware extraction checks; pending submission cannot earn commission, direct approval is blocked, and audited owner confirmation records paid status. Rollback-only SAR submission/review tests passed.
 - [x] Align WhatsApp parameters with captured rate/channel and verified approved template shapes; 94 tests passed, owner settings and three reference images checked on desktop/mobile. Real fresh transfer acceptance and recipient delivery remain unverified: no live payment or notification was created.
